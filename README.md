@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="GPUless" width="150">
-
 <img src="assets/hero.svg" alt="GPUless — small models, own hardware, no bills" width="820">
 
 **The model factory for ordinary computers.**
@@ -143,4 +141,10 @@ Every night: generate fresh data → retrain → eval → **promote only if bett
 
 Built at 2 AM — on a refurbished office PC.
 
+<div align="center">
+
+<img src="assets/logo.png" alt="GPUless — no GPU required" width="360">
+
 **No GPU was harmed in the making of this project.**
+
+</div>
