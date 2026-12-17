@@ -4,6 +4,8 @@
 
 **The model factory for ordinary computers.**
 
+[![GitHub stars](https://img.shields.io/github/stars/Landon87/GPUless?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://github.com/Landon87/GPUless/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/Landon87/GPUless?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://github.com/Landon87/GPUless/commits/main)
 [![PyPI](https://img.shields.io/badge/pypi-coming%20soon-ffd400?style=flat-square&labelColor=0b0f0b)](#quickstart)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffd400?style=flat-square&labelColor=0b0f0b)](LICENSE)
 [![GPU required: no](https://img.shields.io/badge/GPU%20required-no-ffd400?style=flat-square&labelColor=0b0f0b)](#the-wall)
@@ -44,18 +46,26 @@ We disagree.
 GPUless turns your ordinary PC into a **model factory**:
 
 1. **Train a specialist** — 64M–1.5B params, on your own data, in ~20 minutes. $0.
-2. **Serve it locally** — ~50 ms answers, offline, forever. $0.
+2. **Serve it locally** — sub-second answers, offline, forever. $0.
 3. **It retrains itself while you sleep** — nightly self-distillation with an eval gate and automatic rollback. $0.
 4. **Outgrew the CPU?** Burst to **Kaggle's free GPU**, then bring the model home. Still $0.
 
-> **Proof it works:** our first model, **Doorman** — a 64M tool-router — hits **97.5% tool-sequence accuracy** and serves in ~50 ms. Trained in 21 minutes. On a refurbished office PC. At 2 AM. While its owner slept.
+> **Proof it works:** our first model, **Doorman** — a 64M tool-router — hits **97.5% tool-sequence accuracy** and serves in under a second. Trained in 21 minutes. On a refurbished office PC. At 2 AM. While its owner slept.
+
+<div align="center">
+
+**One screen, the whole product — real output from the 64M router:**
+
+<img src="assets/demo.svg" alt="gpuless route — live demo" width="820">
+
+</div>
 
 ## The receipts
 
 ```
 params      64M            (132 MB on disk)
 accuracy    97.5%          tool-sequence match, 13-tool suite
-latency     ~50 ms         local, CPU-only
+latency     0.4–0.7 s      local, CPU-only
 retrain     21 min         full cycle, on CPU
 cost        $0             no GPU hours owned or rented
 hardware    a refurbished office PC — 16 GB RAM, no GPU
@@ -70,7 +80,7 @@ _Larger 18-tool build on free Kaggle GPU: results landing this week._
 | Upfront hardware | none | **$1k–30k GPU** | none | **$0 — any PC** |
 | Monthly cost | $/token forever | electricity | $0.50–3/hr | **$0** |
 | Your data | leaves your machine | stays | leaves | **stays** |
-| Latency | network-bound | 10–60 s on CPU | network-bound | **~50 ms** |
+| Latency | network-bound | 10–60 s on CPU | network-bound | **sub-second** |
 | Learns your domain | prompt-hacking | no | expensive retrains | **nightly retrains** |
 | Works offline | ❌ | ✅ | ❌ | **✅** |
 | Rate limits / quotas | yes | no | credits | **none locally** (+ free burst) |
@@ -119,15 +129,40 @@ Every night: generate fresh data → retrain → eval → **promote only if bett
 
 ## FAQ
 
-**Is this a chatbot?** No. It's task-specialists — routers, classifiers, extractors. For chat, keep your favorite model. For the 80% of agent traffic that's *classification*, use something that costs nothing and answers in 50 ms.
+<details>
+<summary><b>Is this a chatbot?</b></summary>
 
-**Why not just run a 7B?** On CPU that's 10–60 s per answer and 4–8 GB of RAM. A 64M specialist answers in ~50 ms at 132 MB. Narrow tasks don't need a generalist.
+No. It's task-specialists — routers, classifiers, extractors. For chat, keep your favorite model. For the 80% of agent traffic that's *classification*, use something that costs nothing and answers in under a second.
 
-**Why not just use a cloud API?** Great option — if your data can leave, your volume is low, and you enjoy meters. GPUless is for when any of those is false.
+</details>
 
-**Do I need Kaggle?** No. Kaggle is the optional escape hatch when a job outgrows CPU. Core stack is 100% local.
+<details>
+<summary><b>Why not just run a 7B?</b></summary>
 
-**Does it really work?** See *The receipts* above. Reproducible, eval numbers included, selftest-driven.
+On CPU that's 10–60 s per answer and 4–8 GB of RAM. A 64M specialist answers in under a second at 132 MB. Narrow tasks don't need a generalist.
+
+</details>
+
+<details>
+<summary><b>Why not just use a cloud API?</b></summary>
+
+Great option — if your data can leave, your volume is low, and you enjoy meters. GPUless is for when any of those is false.
+
+</details>
+
+<details>
+<summary><b>Do I need Kaggle?</b></summary>
+
+No. Kaggle is the optional escape hatch when a job outgrows CPU. Core stack is 100% local.
+
+</details>
+
+<details>
+<summary><b>Does it really work?</b></summary>
+
+See *The receipts* above. Reproducible, eval numbers included, selftest-driven.
+
+</details>
 
 ## Roadmap
 

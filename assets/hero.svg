@@ -132,5 +132,5 @@
 
   <text x="322" y="222" font-size="13.5" fill="#8a7b2e">&gt; runtime: cpu   ·   gpu_hours: 0   ·   bill: $0.00</text>
   <text x="322" y="250" font-size="13.5" fill="#6b5a1a">&gt; gpuless train --no-gpu --data my-data.jsonl</text>
-  <text x="322" y="286" font-size="12" fill="#57511f">train 64M–1.5B specialists · ~50 ms answers · retrain nightly · free-GPU burst</text>
+  <text x="322" y="286" font-size="12" fill="#57511f">train 64M–1.5B specialists · sub-second answers · retrain nightly · free-GPU burst</text>
 </svg>

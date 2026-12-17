@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <defs>
+    <linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0a07"/>
+      <stop offset="1" stop-color="#050505"/>
+    </linearGradient>
+    <pattern id="dscan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect y="0" width="4" height="1.1" fill="#000000" opacity="0.25"/>
+    </pattern>
+    <clipPath id="dc1"><rect x="36" y="62" width="460" height="24"><animate attributeName="width" values="460;0;460" keyTimes="0;0.045;0.30" dur="12s" repeatCount="indefinite"/></rect></clipPath>
+    <clipPath id="dc2"><rect x="36" y="92" width="480" height="24"><animate attributeName="width" values="480;0;480" keyTimes="0;0.045;0.30" dur="12s" repeatCount="indefinite"/></rect></clipPath>
+    <clipPath id="dc3"><rect x="36" y="132" width="420" height="24"><animate attributeName="width" values="420;0;420" keyTimes="0;0.045;0.30" dur="12s" repeatCount="indefinite"/></rect></clipPath>
+    <clipPath id="dc4"><rect x="36" y="162" width="820" height="24"><animate attributeName="width" values="820;0;820" keyTimes="0;0.045;0.30" dur="12s" repeatCount="indefinite"/></rect></clipPath>
+  </defs>
+
+  <rect width="1000" height="300" rx="12" fill="url(#dbg)"/>
+  <rect width="1000" height="300" rx="12" fill="url(#dscan)"/>
+  <rect x="1" y="1" width="998" height="298" rx="11" fill="none" stroke="#2c2a16" stroke-width="1.5"/>
+
+  <circle cx="34" cy="27" r="5" fill="#ffd400" opacity="0.9">
+    <animate attributeName="opacity" values="0.9;0.35;0.9" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="52" cy="27" r="5" fill="#5c5418"/>
+  <circle cx="70" cy="27" r="5" fill="#3a3512"/>
+  <text x="966" y="32" text-anchor="end" font-size="12" fill="#6b5a1a" letter-spacing="1">64M model · cpu-only · no cloud</text>
+  <line x1="20" y1="46" x2="980" y2="46" stroke="#1f1e12"/>
+
+  <text x="36" y="78" font-size="14.5" clip-path="url(#dc1)"><tspan fill="#ffd400">$ </tspan><tspan fill="#efe3ac">gpuless route "anything on the jax fire radio"</tspan></text>
+  <text x="36" y="108" font-size="13.5" fill="#cbbd85" clip-path="url(#dc2)">{"calls": [{"t": "scan_fire", "a": {"minutes": 10}}]}</text>
+
+  <text x="36" y="148" font-size="14.5" clip-path="url(#dc3)"><tspan fill="#ffd400">$ </tspan><tspan fill="#efe3ac">gpuless route "buy 50 bucks of F48FcVZ"</tspan></text>
+  <text x="36" y="178" font-size="13.5" fill="#cbbd85" clip-path="url(#dc4)">{"calls": [{"t": "trade_execute", "a": {"action": "buy", "amount_usd": 50, "mint": "F48FcVZ"}}]}</text>
+
+  <rect x="36" y="196" width="11" height="19" fill="#ffd400" opacity="0.9">
+    <animate attributeName="opacity" values="0.9;0;0.9" dur="1.1s" repeatCount="indefinite"/>
+  </rect>
+
+  <line x1="20" y1="236" x2="980" y2="236" stroke="#1f1e12"/>
+  <text x="36" y="266" font-size="13" fill="#8a7b2e">✓ 64M params · 132 MB · sub-second · no GPU, no cloud</text>
+</svg>
