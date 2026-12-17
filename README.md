@@ -90,11 +90,15 @@ _Larger 18-tool build on free Kaggle GPU: results landing this week._
 
 ## Quickstart
 
+> ⏳ **The packages are landing this week** — star the repo to catch the drop. Every install below is one command: no GPU, no Docker, no cloud account.
+
 **Layer 1 — give any agent a GPUless brain (30 seconds):**
 
 ```bash
 uvx gpuless-mcp        # MCP server — Claude Desktop, OpenClaw, Cursor, anything
 ```
+
+Needs only [`uv`](https://docs.astral.sh/uv/) — a one-line install. `uvx` fetches the server, its dependencies, and the model weights by itself, then runs everything locally and offline.
 
 **Layer 2 — train your own specialist:**
 
@@ -104,9 +108,11 @@ gpuless train --data my-examples.jsonl --task router
 gpuless serve                          # OpenAI-compatible endpoint, localhost
 ```
 
+Needs Python 3.10+ and pip — that's all. Dependencies resolve themselves; training runs on your CPU (~20 min).
+
 **Layer 3 — download a brain:**
 
-Weights on HuggingFace: GGUF (CPU), merged (GPU owners), LoRA adapters (trainers).
+Weights on HuggingFace: GGUF (CPU), merged (GPU owners), LoRA adapters (trainers). Serve a GGUF with [Ollama](https://ollama.com) or llama.cpp.
 
 ## How it works
 
