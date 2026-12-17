@@ -90,7 +90,7 @@ _Larger 18-tool build on free Kaggle GPU: results landing this week._
 
 ## Quickstart
 
-> ⏳ **The packages are landing this week** — star the repo to catch the drop. Every install below is one command: no GPU, no Docker, no cloud account.
+> ⏳ **The packages are landing this week** — star the repo to catch the drop. Every install below is one command: no GPU, no Docker, no cloud account. **On first run, a guided setup walks you through it** — pick your path, add keys if you have them, done.
 
 **Layer 1 — give any agent a GPUless brain (30 seconds):**
 
