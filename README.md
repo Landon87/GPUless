@@ -1,0 +1,146 @@
+<div align="center">
+
+<img src="assets/logo.png" alt="GPUless" width="150">
+
+<img src="assets/hero.svg" alt="GPUless — small models, own hardware, no bills" width="820">
+
+**The model factory for ordinary computers.**
+
+[![PyPI](https://img.shields.io/badge/pypi-coming%20soon-ffd400?style=flat-square&labelColor=0b0f0b)](#quickstart)
+[![License: MIT](https://img.shields.io/badge/license-MIT-ffd400?style=flat-square&labelColor=0b0f0b)](LICENSE)
+[![GPU required: no](https://img.shields.io/badge/GPU%20required-no-ffd400?style=flat-square&labelColor=0b0f0b)](#the-wall)
+[![MCP ready](https://img.shields.io/badge/MCP-gpuless--mcp-ffd400?style=flat-square&labelColor=0b0f0b)](#quickstart)
+
+`uvx gpuless-mcp` — give any agent a brain that lives on your desk.
+
+</div>
+
+---
+
+## The wall
+
+You want a little AI that is **yours**. Private. Instant. Cheap as electricity. It knows *your* domain, *your* commands, *your* data.
+
+Then you look at your options, and every one has a tax attached:
+
+| The obvious path | The tax |
+|---|---|
+| Run a big local model | A $1,000+ GPU — or 40-second answers on CPU |
+| Call a cloud API | Your data leaves the house; the meter runs forever; it never really learns *you* |
+| Fine-tune something | Rent a GPU, build an ML pipeline, babysit it, repeat forever |
+| Do nothing | The idea stays an idea |
+
+**The false choice:** everyone acts like you need a datacenter or a credit card to own your AI.
+
+We disagree.
+
+## Who this is for
+
+- 🖥️ **You have a boring PC and a cool idea** — and no GPU.
+- 🔒 **Your data can't leave the building** — clinic, law office, small business, homelab.
+- 🤖 **You route 50,000 tool calls a day** — and you're tired of paying per token for what is, honestly, a classification problem.
+- 🌱 **You hate subscriptions** — as a lifestyle.
+
+## The solution
+
+GPUless turns your ordinary PC into a **model factory**:
+
+1. **Train a specialist** — 64M–1.5B params, on your own data, in ~20 minutes. $0.
+2. **Serve it locally** — ~50 ms answers, offline, forever. $0.
+3. **It retrains itself while you sleep** — nightly self-distillation with an eval gate and automatic rollback. $0.
+4. **Outgrew the CPU?** Burst to **Kaggle's free GPU**, then bring the model home. Still $0.
+
+> **Proof it works:** our first model, **Doorman** — a 64M tool-router — hits **97.5% tool-sequence accuracy** and serves in ~50 ms. Trained in 21 minutes. On a refurbished office PC. At 2 AM. While its owner slept.
+
+## The receipts
+
+```
+params      64M            (132 MB on disk)
+accuracy    97.5%          tool-sequence match, 13-tool suite
+latency     ~50 ms         local, CPU-only
+retrain     21 min         full cycle, on CPU
+cost        $0             no GPU hours owned or rented
+hardware    a refurbished office PC — 16 GB RAM, no GPU
+```
+
+_Larger 18-tool build on free Kaggle GPU: results landing this week._
+
+## vs. the alternatives
+
+|  | Cloud API | Big local LLM | Rent-a-GPU | **GPUless** |
+|---|---|---|---|---|
+| Upfront hardware | none | **$1k–30k GPU** | none | **$0 — any PC** |
+| Monthly cost | $/token forever | electricity | $0.50–3/hr | **$0** |
+| Your data | leaves your machine | stays | leaves | **stays** |
+| Latency | network-bound | 10–60 s on CPU | network-bound | **~50 ms** |
+| Learns your domain | prompt-hacking | no | expensive retrains | **nightly retrains** |
+| Works offline | ❌ | ✅ | ❌ | **✅** |
+| Rate limits / quotas | yes | no | credits | **none locally** (+ free burst) |
+| Time to first working model | minutes | hours–days | hours + $$ | **~20 minutes** |
+
+## Quickstart
+
+**Layer 1 — give any agent a GPUless brain (30 seconds):**
+
+```bash
+uvx gpuless-mcp        # MCP server — Claude Desktop, OpenClaw, Cursor, anything
+```
+
+**Layer 2 — train your own specialist:**
+
+```bash
+pip install gpuless
+gpuless train --data my-examples.jsonl --task router
+gpuless serve                          # OpenAI-compatible endpoint, localhost
+```
+
+**Layer 3 — download a brain:**
+
+Weights on HuggingFace: GGUF (CPU), merged (GPU owners), LoRA adapters (trainers).
+
+## How it works
+
+```
+your data ──► factory (CPU) ──► tiny specialist ──► local server ──► your agent
+                  ▲                                     │
+                  └──── nightly retrain + eval gate ◄───┘
+                        (keep if better, rollback if not)
+```
+
+1. **Collect** — your examples. Dozens are enough to start.
+2. **Distill** — a teacher model generates and labels training data (or use your own logs).
+3. **Train** — CPU-friendly. ~20 minutes. No CUDA anywhere.
+4. **Gate** — the new model must beat the old one on held-out tests, or it's rolled back.
+5. **Serve** — OpenAI-compatible. Your whole stack already speaks it.
+
+## Nightshift 🌙
+
+The part everyone else requires a GPU farm for: **nightly self-improvement on a plain CPU.**
+
+Every night: generate fresh data → retrain → eval → **promote only if better** → archive the loser. Wake up to a model that got better while you slept.
+
+## FAQ
+
+**Is this a chatbot?** No. It's task-specialists — routers, classifiers, extractors. For chat, keep your favorite model. For the 80% of agent traffic that's *classification*, use something that costs nothing and answers in 50 ms.
+
+**Why not just run a 7B?** On CPU that's 10–60 s per answer and 4–8 GB of RAM. A 64M specialist answers in ~50 ms at 132 MB. Narrow tasks don't need a generalist.
+
+**Why not just use a cloud API?** Great option — if your data can leave, your volume is low, and you enjoy meters. GPUless is for when any of those is false.
+
+**Do I need Kaggle?** No. Kaggle is the optional escape hatch when a job outgrows CPU. Core stack is 100% local.
+
+**Does it really work?** See *The receipts* above. Reproducible, eval numbers included, selftest-driven.
+
+## Roadmap
+
+- [x] Doorman 64M tool-router — 97.5%, production
+- [ ] `gpuless-mcp` on PyPI + MCP registry
+- [ ] 18-tool expansion (free-GPU burst build)
+- [ ] More specialists: extractor, intent, voice-forms
+- [ ] Nightshift as a first-class command
+
+## Credits
+
+Built at 2 AM — on a refurbished office PC.
+
+**No GPU was harmed in the making of this project.**
