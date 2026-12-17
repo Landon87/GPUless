@@ -10,6 +10,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffd400?style=flat-square&labelColor=0b0f0b)](LICENSE)
 [![GPU required: no](https://img.shields.io/badge/GPU%20required-no-ffd400?style=flat-square&labelColor=0b0f0b)](#the-wall)
 [![MCP ready](https://img.shields.io/badge/MCP-gpuless--mcp-ffd400?style=flat-square&labelColor=0b0f0b)](#quickstart)
+[![Teacher: Groq](https://img.shields.io/badge/teacher-groq-ffd400?style=flat-square&labelColor=0b0f0b)](https://console.groq.com)
+[![Burst: Kaggle](https://img.shields.io/badge/burst-kaggle%20·%20free-ffd400?style=flat-square&labelColor=0b0f0b)](https://www.kaggle.com)
 
 `uvx gpuless-mcp` — give any agent a brain that lives on your desk.
 
@@ -121,11 +123,35 @@ your data ──► factory (CPU) ──► tiny specialist ──► local serv
 4. **Gate** — the new model must beat the old one on held-out tests, or it's rolled back.
 5. **Serve** — OpenAI-compatible. Your whole stack already speaks it.
 
+### The parts, up close
+
+| Part | What it is | What it actually does |
+|---|---|---|
+| **Doorman** | A 64M model · 132 MB | Reads messy human text → outputs exact tool calls. The demo above is live Doorman output. |
+| **`gpuless`** | Python CLI + library | The factory: builds datasets, distills, trains, evaluates, exports. ~20 min per run, CPU only. |
+| **`gpuless-mcp`** | MCP server | Lets any agent — Claude, Cursor, OpenClaw — call the specialist locally. No cloud round-trip. |
+| **Teacher** | Any big LLM · Groq by default | Labels raw text into training pairs. Skip it and use your own logs if you prefer. |
+| **Nightshift** | The nightly loop | Harvests fresh data → retrains → eval-gates → promotes winners or rolls back. |
+| **Burst** | Kaggle's free GPU | When a job outgrows the CPU: the factory builds a Kaggle kernel, trains free, brings the model home. |
+
+### Free accounts you'll want
+
+- **[Groq](https://console.groq.com)** — the default teacher for distillation. Generous free tier, no card.
+- **[Kaggle](https://www.kaggle.com)** — the free GPU for bursts. Optional if you stay at 64M.
+- **[Hugging Face](https://huggingface.co)** — where models get published and downloaded.
+- **[Ollama](https://ollama.com)** — one-line local serving, any machine.
+
 ## Nightshift 🌙
 
 The part everyone else requires a GPU farm for: **nightly self-improvement on a plain CPU.**
 
-Every night: generate fresh data → retrain → eval → **promote only if better** → archive the loser. Wake up to a model that got better while you slept.
+Every night at 2 AM, the loop runs on its own:
+
+1. **Harvest** — collect fresh input from your real logs.
+2. **Label** — the teacher turns it into training data.
+3. **Retrain** — one full pass on CPU (~20 minutes).
+4. **Gate** — held-out tests decide: beat the current model, or get archived.
+5. **Promote** — only winners ship. You wake up to a model that got better while you slept.
 
 ## FAQ
 
@@ -175,6 +201,8 @@ See *The receipts* above. Reproducible, eval numbers included, selftest-driven.
 ## Credits
 
 Built at 2 AM — on a refurbished office PC.
+
+Powered by free tiers: [Groq](https://console.groq.com) · [Kaggle](https://www.kaggle.com) · [Hugging Face](https://huggingface.co) · [Ollama](https://ollama.com)
 
 <div align="center">
 
