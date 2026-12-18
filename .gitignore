@@ -6,3 +6,6 @@ assets/logo-candidates/
 *.safetensors
 *.gguf
 __pycache__/
+
+# local HF release staging (weights live on the Hub)
+doorman/hf-release/

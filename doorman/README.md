@@ -12,20 +12,22 @@ Built on [MiniMind](https://github.com/jingyaogong/minimind) (**Apache-2.0** —
 | tool-sequence match | **39/40 = 97.5%** |
 | exact-call match | **38/40 = 95.0%** |
 
-Weights: `router_toolcall_v2_768.pth` · gold set: `data/toolcall_gold.jsonl` (40 examples, 13-tool suite) · greedy decoding · ~0.7 s/msg.
+Weights: `router_toolcall_v2_768.pth` · gold set: `distill/data/toolcall_gold.jsonl` (40 examples, 13-tool suite) · greedy decoding · ~0.7 s/msg.
 
 **Reproduce** (~30 s on CPU):
 
 ```bash
-# weights ship via the Hugging Face release (137 MB — not in git):
-python3 doorman/eval_toolcall.py router_toolcall_v2
+cd doorman
+# weights (137 MB — not in git); fetch from the Hugging Face release:
+hf download LandonDepaul/doorman-64m router_toolcall_v2_768.pth --local-dir out
+python3 eval_toolcall.py router_toolcall_v2
 ```
 
 > ⚠️ Known regression: newer training candidates (`v3b`, `nightshift_cand`) currently score 0% valid JSON. `router_toolcall_v2` remains the production checkpoint; the Nightshift gate is meant to catch exactly this and hasn't yet.
 
 ## How it was built
 
-1. **Dataset** (`distill/build_dataset.py`): sample terse user messages → teacher model (`gpt-oss-120b`) labels the correct tool call(s) → verify (`distill/`) → split train/holdout (`make_split.py`). `data/stats.json`: 580 kept / 528 train / 52 holdout, 13 labels.
+1. **Dataset** (`distill/build_dataset.py`): sample terse user messages → teacher model (`gpt-oss-120b`) labels the correct tool call(s) → verify (`distill/`) → split train/holdout (`make_split.py`). `distill/data/stats.json`: 580 kept / 528 train / 52 holdout, 13 labels.
 2. **Train**: MiniMind 768-dim (64M) SFT on the toolcall set. Whole cycle ≈ 20 min on a decent machine.
 3. **Gate** (`gate.py`): self-consistency sampling (N=5, temp 0.9), agreement as confidence → basis for routing "unknown".
 4. **Eval** (`eval_toolcall.py`): valid JSON %, tool-sequence match %, exact-call match %.
@@ -36,4 +38,8 @@ Tool routing is classification with a tiny label space. The specialist answers i
 
 ## Weights
 
-Hugging Face release: coming soon (repo roadmap).
+**Hugging Face:** [`LandonDepaul/doorman-64m`](https://huggingface.co/LandonDepaul/doorman-64m) — model card, quickstart, same eval.
+
+```bash
+hf download LandonDepaul/doorman-64m --local-dir doorman-64m
+```
