@@ -1,0 +1,55 @@
+{"rule": "run the fire scanner for 15 minutes", "call": {"calls": [{"t": "scan_fire", "a": {"minutes": 15}}]}}
+{"rule": "anything on the jax fire radio", "call": {"calls": [{"t": "scan_fire", "a": {}}]}}
+{"rule": "show me the beach cam", "call": {"calls": [{"t": "cam_view", "a": {"target": "beach"}}]}}
+{"rule": "downtown looks busy?", "call": {"calls": [{"t": "cam_view", "a": {"target": "downtown"}}]}}
+{"rule": "buy 50 bucks of F48FcVZ", "call": {"calls": [{"t": "trade_execute", "a": {"action": "buy", "amount_usd": 50, "mint": "F48FcVZ"}}]}}
+{"rule": "sell half of that token", "call": {"calls": [{"t": "trade_execute", "a": {"action": "sell", "percent": 50}}]}}
+{"rule": "ape 20 usd into the new mint", "call": {"calls": [{"t": "trade_execute", "a": {"action": "buy", "amount_usd": 20}}]}}
+{"rule": "how much we up today", "call": {"calls": [{"t": "trade_status", "a": {}}]}}
+{"rule": "whats the pnl", "call": {"calls": [{"t": "trade_status", "a": {}}]}}
+{"rule": "any open positions", "call": {"calls": [{"t": "trade_status", "a": {}}]}}
+{"rule": "check the wallet", "call": {"calls": [{"t": "trade_status", "a": {}}]}}
+{"rule": "bank the profits", "call": {"calls": [{"t": "bank_profits", "a": {}}]}}
+{"rule": "sweep 5 bucks to usdc", "call": {"calls": [{"t": "bank_profits", "a": {"amount_usd": 5}}]}}
+{"rule": "move it all to stable", "call": {"calls": [{"t": "bank_profits", "a": {}}]}}
+{"rule": "post the goat series", "call": {"calls": [{"t": "post_content", "a": {}}]}}
+{"rule": "tweet that", "call": {"calls": [{"t": "post_content", "a": {"platform": "x"}}]}}
+{"rule": "put it on reddit", "call": {"calls": [{"t": "post_content", "a": {"platform": "reddit"}}]}}
+{"rule": "gimme 5 post ideas", "call": {"calls": [{"t": "content_ideas", "a": {"count": 5}}]}}
+{"rule": "what should we post tomorrow", "call": {"calls": [{"t": "content_ideas", "a": {}}]}}
+{"rule": "who is clifford williams", "call": {"calls": [{"t": "osint_lookup", "a": {"query": "clifford williams"}}]}}
+{"rule": "look up case 16-2024-cf-1234", "call": {"calls": [{"t": "osint_lookup", "a": {"query": "16-2024-cf-1234"}}]}}
+{"rule": "run fdoc on that name", "call": {"calls": [{"t": "osint_lookup", "a": {"query": "that name"}}]}}
+{"rule": "research the best nvme for this pc", "call": {"calls": [{"t": "web_research", "a": {"query": "best nvme for this pc"}}]}}
+{"rule": "find me a cheaper phone plan", "call": {"calls": [{"t": "web_research", "a": {"query": "cheaper phone plan"}}]}}
+{"rule": "screenshot the tab", "call": {"calls": [{"t": "tablet_control", "a": {"action": "screenshot"}}]}}
+{"rule": "open youtube on the tablet", "call": {"calls": [{"t": "tablet_control", "a": {"action": "open", "target": "youtube"}}]}}
+{"rule": "ring the tab", "call": {"calls": [{"t": "tablet_control", "a": {"action": "ring"}}]}}
+{"rule": "send a notification to the tablet", "call": {"calls": [{"t": "tablet_control", "a": {"action": "notify"}}]}}
+{"rule": "is everything running ok", "call": {"calls": [{"t": "system_status", "a": {}}]}}
+{"rule": "how much ram is free", "call": {"calls": [{"t": "system_status", "a": {}}]}}
+{"rule": "remind me to call mom at 6", "call": {"calls": [{"t": "reminder", "a": {"what": "call mom", "when": "6pm"}}]}}
+{"rule": "wake me in 20 minutes", "call": {"calls": [{"t": "reminder", "a": {"what": "wake me", "when": "in 20 minutes"}}]}}
+{"rule": "remind me tomorrow to pay the light bill", "call": {"calls": [{"t": "reminder", "a": {"what": "pay the light bill", "when": "tomorrow"}}]}}
+{"rule": "hey", "call": {"calls": [{"t": "unknown", "a": {}}]}}
+{"rule": "thanks man", "call": {"calls": [{"t": "unknown", "a": {}}]}}
+{"rule": "good morning", "call": {"calls": [{"t": "unknown", "a": {}}]}}
+{"rule": "post the goat series and check the pnl", "call": {"calls": [{"t": "post_content", "a": {}}, {"t": "trade_status", "a": {}}]}}
+{"rule": "screenshot the tab then bank the profits", "call": {"calls": [{"t": "tablet_control", "a": {"action": "screenshot"}}, {"t": "bank_profits", "a": {}}]}}
+{"rule": "scan the fire radio for 10 min and show me the beach cam", "call": {"calls": [{"t": "scan_fire", "a": {"minutes": 10}}, {"t": "cam_view", "a": {"target": "beach"}}]}}
+{"rule": "check if the bot is up", "call": {"calls": [{"t": "system_status", "a": {}}]}}
+{"rule": "what time is it", "call": {"calls": [{"t": "time_date", "a": {}}]}}
+{"rule": "whats todays date", "call": {"calls": [{"t": "time_date", "a": {}}]}}
+{"rule": "tell me the date and time", "call": {"calls": [{"t": "time_date", "a": {}}]}}
+{"rule": "whats 15 percent of 4500", "call": {"calls": [{"t": "calc", "a": {"expression": "0.15*4500"}}]}}
+{"rule": "12 times 8", "call": {"calls": [{"t": "calc", "a": {"expression": "12*8"}}]}}
+{"rule": "how much is 250 minus 87", "call": {"calls": [{"t": "calc", "a": {"expression": "250-87"}}]}}
+{"rule": "weather in jacksonville", "call": {"calls": [{"t": "weather", "a": {"location": "jacksonville"}}]}}
+{"rule": "will it rain tomorrow", "call": {"calls": [{"t": "weather", "a": {"location": "jacksonville"}}]}}
+{"rule": "whats the temp outside", "call": {"calls": [{"t": "weather", "a": {"location": "jacksonville"}}]}}
+{"rule": "whats sol at", "call": {"calls": [{"t": "crypto_price", "a": {"symbol": "sol"}}]}}
+{"rule": "price of bitcoin", "call": {"calls": [{"t": "crypto_price", "a": {"symbol": "bitcoin"}}]}}
+{"rule": "how much is eth", "call": {"calls": [{"t": "crypto_price", "a": {"symbol": "eth"}}]}}
+{"rule": "note that the filter needs changing", "call": {"calls": [{"t": "notes", "a": {"text": "the filter needs changing"}}]}}
+{"rule": "make a note to call the water company", "call": {"calls": [{"t": "notes", "a": {"text": "call the water company"}}]}}
+{"rule": "remember the garage code is 4402", "call": {"calls": [{"t": "notes", "a": {"text": "garage code is 4402"}}]}}

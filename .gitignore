@@ -1,2 +1,8 @@
 preview/
 assets/logo-candidates/
+
+# model weights go to Hugging Face releases, not git
+*.pth
+*.safetensors
+*.gguf
+__pycache__/

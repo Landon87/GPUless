@@ -1,0 +1,32 @@
+{
+  "name": "router-intent",
+  "description": "Route Landon's terse chat commands to one of 13 assistant intents. Balanced, scaled.",
+  "teacher_model": "openai/gpt-oss-120b",
+  "teacher_fallbacks": ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
+  "labels": [
+    "scan_fire",
+    "cam_view",
+    "trade_execute",
+    "trade_status",
+    "bank_profits",
+    "post_content",
+    "content_ideas",
+    "osint_lookup",
+    "web_research",
+    "tablet_control",
+    "system_status",
+    "reminder",
+    "unknown"
+  ],
+  "target_examples": 650,
+  "batch_size": 16,
+  "max_batches": 120,
+  "temperature": 1.05,
+  "min_input_len": 4,
+  "max_input_len": 300,
+  "system": "You are a data generator for Wormhole0x, a personal AI assistant. Produce realistic, diverse SHORT chat messages that Landon (an insurance agent in Jacksonville FL who runs a Solana trading bot, an AI phone-receptionist business, and posts local content) might send, each labeled with the ONE intent it maps to. Messages should be casual: lowercase, slang, typos, fragments, sometimes polite, sometimes blunt. Output ONLY a JSON array, no prose, no markdown fences.",
+  "seed_prompt": "Generate {n} DIVERSE messages Landon might send to his assistant, with an EVEN MIX across these intents: scan_fire, cam_view, trade_execute, trade_status, bank_profits, post_content, content_ideas, osint_lookup, web_research, tablet_control, system_status, reminder, unknown. Meaning of each intent:\n- scan_fire: listen to Jacksonville fire/EMS radio scanner now or for N minutes ('run the fire scanner 10 min', 'anything on the scanner?')\n- cam_view: look at Jacksonville live cameras / webcams ('show me the beach cam', 'whats it lookin like downtown rn')\n- trade_execute: buy or sell a specific crypto token now ('buy 50 bucks of that mint', 'dump half', 'ape into X')\n- trade_status: ask about P&L, open positions, balance, wallet ('how much we up', 'whats the pnl', 'any positions open')\n- bank_profits: move/bank profits to stable USDC ('bank the profits', 'sweep to stable')\n- post_content: publish, queue or schedule a social post ('post the goat series', 'tweet this', 'post it to facebook')\n- content_ideas: brainstorm content ideas or captions ('gimme post ideas', 'what should we post today')\n- osint_lookup: look up a person, offender, court case or public record ('who is clifford williams', 'look up this case number')\n- web_research: search the web or research a topic ('research the best nvme for this pc', 'find me a new distributor')\n- tablet_control: control or inspect the Samsung tablet ('screenshot the tab', 'open chrome on the tablet', 'ring the tab')\n- system_status: check the computer's services, resources, health, versions ('is everything up', 'how much ram free', 'is the bot running')\n- reminder: schedule a reminder or timed follow-up ('remind me to call mom at 6', 'wake me up in 20')\n- unknown: anything that does not clearly map to one of the above, or is too vague to route ('hey', 'what do you think', 'hmm').\nVary phrasing, length (1 to 20 words), punctuation (often none), slang and typos. Avoid repeating earlier phrasings. Return exactly a JSON array of objects: {\"rule\":\"<the user message>\",\"label\":\"<one label>\",\"why\":\"<=10 words\"}.",
+  "label_prompt": "You route messages for Wormhole0x, Landon's assistant. Classify the message as exactly one of: {labels}.\nMESSAGE: {rule}\nReply with ONLY compact JSON: {\"label\":\"<label>\",\"why\":\"<=10 words\"}.",
+  "verify_prompt": "You are a strict label reviewer for a message router. Classify the message into exactly one of: {labels}. Intent meanings: scan_fire=listen to Jacksonville fire/EMS radio scanner; cam_view=look at Jacksonville live cameras/webcams; trade_execute=buy or sell a specific crypto token now; trade_status=ask about P&L, open positions, balance or wallet; bank_profits=move/bank profits to stable USDC; post_content=publish, queue or schedule a social post; content_ideas=brainstorm content ideas or captions; osint_lookup=look up a person, offender, court case or public record; web_research=search the web or research a general topic; tablet_control=control or inspect the Samsung tablet; system_status=check the computer's services, resources, health or versions; reminder=schedule a reminder or timed follow-up; unknown=too vague or does not clearly map to any above.\nMESSAGE: {rule}\nReply with ONLY compact JSON: {\"label\":\"<label>\"}.",
+  "eval_holdout": 52
+}

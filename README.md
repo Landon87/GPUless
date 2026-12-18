@@ -54,6 +54,8 @@ GPUless turns your ordinary PC into a **model factory**:
 5. **Bring your own tools** — your names, your schemas, your list. The factory learns *yours*, not just ours.
 
 > **Proof it works:** our first model, **Doorman** — a 64M tool-router — hits **97.5% tool-sequence accuracy** and serves in under a second. Trained in 21 minutes. On a refurbished office PC. At 2 AM. While its owner slept.
+>
+> **Receipts in this repo:** [`doorman/`](doorman/) — the pipeline, the gold set, and a CPU eval that reproduces **39/40 = 97.5% tool-sequence** (95% exact). Re-run it yourself in ~30 s.
 
 <div align="center">
 

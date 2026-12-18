@@ -1,0 +1,39 @@
+# Doorman — the 64M tool router
+
+Doorman is our first specialist: a **64M-parameter** router (MiniMind architecture — 8 layers × 768 hidden) that maps messy human text to exact tool calls. It runs on CPU at ~0.6 s/message, needs no GPU, and is small enough (~137 MB fp32) to ship inside an app.
+
+Built on [MiniMind](https://github.com/jingyaogong/minimind) (**Apache-2.0** — model code + tokenizer in `model/`; attribution required).
+
+## Verified results (2026-12-18, CPU)
+
+| Metric | Score |
+|---|---|
+| valid JSON | **39/40 = 97.5%** |
+| tool-sequence match | **39/40 = 97.5%** |
+| exact-call match | **38/40 = 95.0%** |
+
+Weights: `router_toolcall_v2_768.pth` · gold set: `data/toolcall_gold.jsonl` (40 examples, 13-tool suite) · greedy decoding · ~0.7 s/msg.
+
+**Reproduce** (~30 s on CPU):
+
+```bash
+# weights ship via the Hugging Face release (137 MB — not in git):
+python3 doorman/eval_toolcall.py router_toolcall_v2
+```
+
+> ⚠️ Known regression: newer training candidates (`v3b`, `nightshift_cand`) currently score 0% valid JSON. `router_toolcall_v2` remains the production checkpoint; the Nightshift gate is meant to catch exactly this and hasn't yet.
+
+## How it was built
+
+1. **Dataset** (`distill/build_dataset.py`): sample terse user messages → teacher model (`gpt-oss-120b`) labels the correct tool call(s) → verify (`distill/`) → split train/holdout (`make_split.py`). `data/stats.json`: 580 kept / 528 train / 52 holdout, 13 labels.
+2. **Train**: MiniMind 768-dim (64M) SFT on the toolcall set. Whole cycle ≈ 20 min on a decent machine.
+3. **Gate** (`gate.py`): self-consistency sampling (N=5, temp 0.9), agreement as confidence → basis for routing "unknown".
+4. **Eval** (`eval_toolcall.py`): valid JSON %, tool-sequence match %, exact-call match %.
+
+## Why 64M beats a bigger model here
+
+Tool routing is classification with a tiny label space. The specialist answers in ~0.6 s on CPU at 137 MB; a 7B generalist needs 10–60 s and 4–8 GB of RAM. Narrow tasks don't need a generalist.
+
+## Weights
+
+Hugging Face release: coming soon (repo roadmap).

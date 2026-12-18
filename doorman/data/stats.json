@@ -1,0 +1,23 @@
+{
+  "raw_generated": 1282,
+  "kept": 580,
+  "train": 528,
+  "holdout": 52,
+  "label_dist": {
+    "trade_execute": 69,
+    "tablet_control": 44,
+    "post_content": 69,
+    "web_research": 40,
+    "osint_lookup": 36,
+    "cam_view": 51,
+    "content_ideas": 48,
+    "reminder": 26,
+    "trade_status": 45,
+    "bank_profits": 33,
+    "unknown": 15,
+    "scan_fire": 69,
+    "system_status": 35
+  },
+  "batches": 90,
+  "failures": 10
+}
