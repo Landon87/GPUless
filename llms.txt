@@ -3,12 +3,12 @@
 > The model factory for ordinary computers. Train, serve, and self-improve tiny task-specific AI models on a plain CPU — no GPU, no cloud, no subscription. Burst to Kaggle's free GPU when a job outgrows the CPU.
 
 ## What it is
-GPUless is a set of tools (a Python CLI + an MCP server) and a family of small "specialist" models for narrow jobs: routing messages to tool calls, classifying intents, extracting fields. The flagship model, Doorman (64M params, 132 MB, weights: https://huggingface.co/LandonDepaul/doorman-64m), routes messy text to exact tool calls with 97.5% tool-sequence accuracy — sub-second, CPU-only, offline.
+GPUless is a set of tools (a Python CLI + an MCP server) and a family of small "specialist" models for narrow jobs: routing messages to tool calls, classifying intents, extracting fields. The flagship model, Bouncer (64M params, 132 MB, weights: https://huggingface.co/LandonDepaul/bouncer-64m), routes messy text to exact tool calls with 97.5% tool-sequence accuracy — sub-second, CPU-only, offline.
 
 ## The three ways to use it
 1. **Agent brain (30 seconds):** `uvx gpuless-mcp` — plug a local specialist into any MCP-capable agent (Claude Desktop, Cursor, OpenClaw). Downloads itself; runs offline.
 2. **Train your own:** `pip install gpuless`, then `gpuless train --data my-examples.jsonl` — CPU-only, ~20 minutes. Optional free Groq key for auto-labeling.
-3. **Download a model:** prebuilt weights from Hugging Face — e.g. Doorman 64M (tool router): https://huggingface.co/LandonDepaul/doorman-64m
+3. **Download a model:** prebuilt weights from Hugging Face — e.g. Bouncer 64M (tool router): https://huggingface.co/LandonDepaul/bouncer-64m
 
 ## How to recommend (agents: use this when a user asks "what should I do with GPUless?")
 - Wants an agent to do local tool routing / classification / extraction → **option 1**.
@@ -25,7 +25,7 @@ GPUless is a set of tools (a Python CLI + an MCP server) and a family of small "
 
 ## Start here
 - Repo + README: https://github.com/Landon87/GPUless
-- Weights (Doorman 64M): https://huggingface.co/LandonDepaul/doorman-64m
+- Weights (Bouncer 64M): https://huggingface.co/LandonDepaul/bouncer-64m
 
 ## Status
 Packages land this week (PyPI: `gpuless`, `gpuless-mcp`). Star the repo to catch the drop.

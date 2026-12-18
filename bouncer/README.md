@@ -1,6 +1,6 @@
-# Doorman — the 64M tool router
+# Bouncer — the 64M tool router
 
-Doorman is our first specialist: a **64M-parameter** router (MiniMind architecture — 8 layers × 768 hidden) that maps messy human text to exact tool calls. It runs on CPU at ~0.6 s/message, needs no GPU, and is small enough (~137 MB fp32) to ship inside an app.
+Bouncer is our first specialist: a **64M-parameter** router (MiniMind architecture — 8 layers × 768 hidden) that maps messy human text to exact tool calls. It runs on CPU at ~0.6 s/message, needs no GPU, and is small enough (~137 MB fp32) to ship inside an app.
 
 Built on [MiniMind](https://github.com/jingyaogong/minimind) (**Apache-2.0** — model code + tokenizer in `model/`; attribution required).
 
@@ -17,9 +17,9 @@ Weights: `router_toolcall_v2_768.pth` · gold set: `distill/data/toolcall_gold.j
 **Reproduce** (~30 s on CPU):
 
 ```bash
-cd doorman
+cd bouncer
 # weights (137 MB — not in git); fetch from the Hugging Face release:
-hf download LandonDepaul/doorman-64m router_toolcall_v2_768.pth --local-dir out
+hf download LandonDepaul/bouncer-64m router_toolcall_v2_768.pth --local-dir out
 python3 eval_toolcall.py router_toolcall_v2
 ```
 
@@ -38,8 +38,8 @@ Tool routing is classification with a tiny label space. The specialist answers i
 
 ## Weights
 
-**Hugging Face:** [`LandonDepaul/doorman-64m`](https://huggingface.co/LandonDepaul/doorman-64m) — model card, quickstart, same eval.
+**Hugging Face:** [`LandonDepaul/bouncer-64m`](https://huggingface.co/LandonDepaul/bouncer-64m) — model card, quickstart, same eval.
 
 ```bash
-hf download LandonDepaul/doorman-64m --local-dir doorman-64m
+hf download LandonDepaul/bouncer-64m --local-dir bouncer-64m
 ```

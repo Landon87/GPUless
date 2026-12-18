@@ -1,13 +1,13 @@
 {
-  "id": "vulpex0xxx/doorman-toolcall-gpu",
-  "title": "Doorman Toolcall GPU",
+  "id": "vulpex0xxx/bouncer-toolcall-gpu",
+  "title": "Bouncer Toolcall GPU",
   "code_file": "train.py",
   "language": "python",
   "kernel_type": "script",
   "is_private": true,
   "enable_gpu": true,
   "enable_internet": true,
-  "dataset_sources": ["vulpex0xxx/doorman-toolcall"],
+  "dataset_sources": ["vulpex0xxx/bouncer-toolcall"],
   "competition_sources": [],
   "kernel_sources": [],
   "model_sources": []

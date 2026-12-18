@@ -1,8 +1,8 @@
 import json, torch, time
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-EVAL = "/home/wormhole0x/doorman-kaggle/eval_toolcall55.jsonl"
-MODEL = "/home/wormhole0x/doorman-out/models/qwen05b-lora-merged"
+EVAL = "/home/wormhole0x/bouncer-kaggle/eval_toolcall55.jsonl"
+MODEL = "/home/wormhole0x/bouncer-out/models/qwen05b-lora-merged"
 
 DEC = json.JSONDecoder()
 
@@ -52,5 +52,5 @@ print("REAL MISSES:", flush=True)
 for m in misses:
     print(json.dumps(m, ensure_ascii=False), flush=True)
 json.dump({"acc": ok / max(tot, 1), "misses": misses},
-          open("/home/wormhole0x/doorman-out/miss_analysis2_05b.json", "w"), indent=1)
+          open("/home/wormhole0x/bouncer-out/miss_analysis2_05b.json", "w"), indent=1)
 print("saved", flush=True)

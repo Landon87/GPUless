@@ -53,9 +53,9 @@ GPUless turns your ordinary PC into a **model factory**:
 4. **Outgrew the CPU?** Burst to **Kaggle's free GPU**, then bring the model home. Still $0.
 5. **Bring your own tools** — your names, your schemas, your list. The factory learns *yours*, not just ours.
 
-> **Proof it works:** our first model, **Doorman** — a 64M tool-router — hits **97.5% tool-sequence accuracy** and serves in under a second. Trained in 21 minutes. On a refurbished office PC. At 2 AM. While its owner slept.
+> **Proof it works:** our first model, **Bouncer** — a 64M tool-router — hits **97.5% tool-sequence accuracy** and serves in under a second. Trained in 21 minutes. On a refurbished office PC. At 2 AM. While its owner slept.
 >
-> **Receipts in this repo:** [`doorman/`](doorman/) — the pipeline, the gold set, and a CPU eval that reproduces **39/40 = 97.5% tool-sequence** (95% exact). Weights: [Hugging Face](https://huggingface.co/LandonDepaul/doorman-64m). Re-run it yourself in ~30 s.
+> **Receipts in this repo:** [`bouncer/`](bouncer/) — the pipeline, the gold set, and a CPU eval that reproduces **39/40 = 97.5% tool-sequence** (95% exact). Weights: [Hugging Face](https://huggingface.co/LandonDepaul/bouncer-64m). Re-run it yourself in ~30 s.
 
 <div align="center">
 
@@ -136,7 +136,7 @@ your data ──► factory (CPU) ──► tiny specialist ──► local serv
 
 | Part | What it is | What it actually does |
 |---|---|---|
-| **Doorman** | A 64M model · 132 MB | Reads messy human text → outputs exact tool calls. The demo above is live Doorman output. |
+| **Bouncer** | A 64M model · 132 MB | Reads messy human text → outputs exact tool calls. The demo above is live Bouncer output. |
 | **`gpuless`** | Python CLI + library | The factory: builds datasets, distills, trains, evaluates, exports. ~20 min per run, CPU only. |
 | **`gpuless-mcp`** | MCP server | Lets any agent — Claude, Cursor, OpenClaw — call the specialist locally. No cloud round-trip. |
 | **Teacher** | Any big LLM · Groq by default | Labels raw text into training pairs. Skip it and use your own logs if you prefer. |
@@ -201,7 +201,7 @@ See *The receipts* above. Reproducible, eval numbers included, selftest-driven.
 
 ## Roadmap
 
-- [x] Doorman 64M tool-router — 97.5%, production
+- [x] Bouncer 64M tool-router — 97.5%, production
 - [ ] `gpuless-mcp` on PyPI + MCP registry
 - [ ] 18-tool expansion (free-GPU burst build)
 - [ ] More specialists: extractor, intent, voice-forms

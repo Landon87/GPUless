@@ -8,4 +8,4 @@ assets/logo-candidates/
 __pycache__/
 
 # local HF release staging (weights live on the Hub)
-doorman/hf-release/
+bouncer/hf-release/
