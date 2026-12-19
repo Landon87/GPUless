@@ -11,11 +11,12 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
 
-from .paths import repo_root, runs_dir
+from .paths import repo_root, runs_dir, trainer_path
 
 MARK = "__GPULESS_EXIT__:"
 
@@ -93,25 +94,36 @@ def build_train_cmd(task: str, cmd: str = "", data: str = "", eval_data: str = "
     """
     if cmd:
         return new_id(task), cmd, None
-    r = repo_root()
-    if r is None:
-        raise RuntimeError(
-            "no GPUless repo checkout found — pass a custom command or set GPULESS_REPO to a repo path"
-        )
-    fac = r / "factory" / "train_toolcall.py"
+    # ships inside the package, so this works without a git checkout
+    fac = trainer_path()
     if not fac.exists():
-        raise RuntimeError(f"factory trainer not found at {fac} — pass a custom command")
+        raise RuntimeError(f"training factory missing (looked for {fac}) — reinstall gpuless-mcp")
     fit = auto_fit()
     auto_len = max_len is not None and int(max_len) == 0
     b = int(batch) if batch else fit["batch"]
     ml = 0 if auto_len else (int(max_len) if max_len else fit["max_len"])
     fit = {**fit, "batch": b, "max_len": ml, "auto": auto_len or not (batch or max_len)}
-    d = data or str(r / "data" / "sft_toolcall.jsonl")
-    ev = eval_data or str(r / "data" / "eval_toolcall55.jsonl")
+    r = repo_root()
+    if data:
+        d = data
+    elif r and (r / "data" / "sft_toolcall.jsonl").exists():
+        d = str(r / "data" / "sft_toolcall.jsonl")
+    else:
+        raise RuntimeError(
+            "no training data — pass data=<path to a .jsonl>. The demo dataset only ships "
+            "in the source repo; `gpuless forge --tools yourtools.json` builds one for you."
+        )
+    if eval_data:
+        ev = eval_data
+    elif r and (r / "data" / "eval_toolcall55.jsonl").exists():
+        ev = str(r / "data" / "eval_toolcall55.jsonl")
+    else:
+        raise RuntimeError("no eval data — pass eval_data=<path to a .jsonl>")
     rid = new_id(task)
     out = Path(out_dir) if out_dir else runs_dir() / rid / "out"
-    c = (f"python3 {fac} --data {d} --eval {ev} --base {base} --epochs {int(epochs)} "
-         f"--batch {b} --max_len {ml} --out {out}")
+    q = '"{}"'.format  # paths may contain spaces (Windows: "C:\Users\...")
+    c = (f"{q(sys.executable)} {q(fac)} --data {q(d)} --eval {q(ev)} --base {q(base)} "
+         f"--epochs {int(epochs)} --batch {b} --max_len {ml} --out {q(out)}")
     if grad_ckpt:
         c += " --grad_ckpt"
     return rid, c, fit
@@ -132,12 +144,16 @@ def launch(task: str, cmd: str, rid: str | None = None, cwd: str | None = None) 
     d = runs_dir() / rid
     d.mkdir(parents=True, exist_ok=True)
     log = d / "train.log"
-    wrapped = f"{cmd}; RC=$?; echo {MARK}$RC"
     if cwd is None:
         cwd = str(repo_root() or Path.home())
     with log.open("ab") as f:
+        # POSIX keeps the exact exit code; cmd.exe has no $?, so it reports 0/1.
+        if os.name == "nt":
+            argv = ["cmd.exe", "/c", f"{cmd} && echo {MARK}0 || echo {MARK}1"]
+        else:
+            argv = ["/bin/sh", "-c", f"{cmd}; RC=$?; echo {MARK}$RC"]
         p = subprocess.Popen(
-            ["/bin/bash", "-lc", wrapped],
+            argv,
             stdout=f,
             stderr=subprocess.STDOUT,
             cwd=cwd,

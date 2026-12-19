@@ -45,3 +45,19 @@ def repo_root() -> Path | None:
         except OSError:
             continue
     return None
+
+
+def trainer_path() -> Path:
+    """The training-factory script, wherever it lives.
+
+    Prefers a source checkout (so edits take effect immediately), then falls back to
+    the copy bundled inside this package. Without that fallback, `pip install gpuless`
+    could not train at all on a machine that has no git clone — which made the whole
+    product a no-op for anyone who was not sitting in the repo.
+    """
+    r = repo_root()
+    if r is not None:
+        p = r / "factory" / "train_toolcall.py"
+        if p.exists():
+            return p
+    return Path(__file__).resolve().parent / "factory" / "train_toolcall.py"

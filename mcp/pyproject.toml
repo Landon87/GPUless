@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gpuless-mcp"
-version = "0.1.4"
+version = "0.1.5"
 description = "GPUless MCP server — run and train small AI models on ordinary CPUs. No GPU required."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,11 +20,14 @@ classifiers = [
 ]
 dependencies = [
     "mcp>=1.10,<3",
-    "huggingface_hub>=0.23",
+    # transformers 4.x requires hub <1.0; an unbounded pin pulls 2.x and breaks imports
+    "huggingface_hub>=0.23,<1.0",
 ]
 
 [project.optional-dependencies]
 route = ["torch>=2.2", "transformers>=4.40"]
+train = ["torch>=2.2", "transformers>=4.40", "peft>=0.10"]
+all = ["torch>=2.2", "transformers>=4.40", "peft>=0.10"]
 
 [project.scripts]
 gpuless-mcp = "gpuless_mcp.server:main"
@@ -34,4 +37,4 @@ Homepage = "https://github.com/Landon87/GPUless"
 Model = "https://huggingface.co/LandonDepaul/bouncer-64m"
 
 [tool.setuptools]
-packages = ["gpuless_mcp"]
+packages = ["gpuless_mcp", "gpuless_mcp.factory"]

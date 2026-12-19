@@ -104,15 +104,23 @@ uvx gpuless-mcp        # MCP server — Claude Desktop, OpenClaw, Cursor, anythi
 
 Needs only [`uv`](https://docs.astral.sh/uv/) — a one-line install. `uvx` fetches the server and its dependencies by itself; model weights download on first use. Everything then runs locally and offline.
 
-**Layer 2 — train your own specialist:** *(live now — `pip install gpuless`, includes a guided first run)*
+**Layer 2 — train a router for your own tools:** *(live now)*
 
 ```bash
-pip install gpuless
-gpuless train --data my-examples.jsonl --task router
-gpuless serve                          # OpenAI-compatible endpoint, localhost
+pip install "gpuless[all]"     # + torch/transformers/peft (~2 GB, one time)
+gpuless new-tools              # writes tools.json with 12 example tools — edit to match yours
+gpuless forge --tools tools.json --name my-router
+gpuless route --model my-router "text my sister that I'm running late"
 ```
 
-Needs Python 3.10+ and pip — that's all. Dependencies resolve themselves; training runs on your CPU (~20 min).
+Needs Python 3.10+ and pip. `forge` writes training examples with a Groq teacher, LoRA-trains
+on your CPU, scores a holdout, and registers the result — a 4-tool router with 64 samples
+takes about 2 minutes on a 2020-era desktop. Nothing leaves the machine except the teacher
+prompts, and `--dry-run` stops before training if you just want to inspect the data.
+
+> The shipped `bouncer-64m` is trained on **the author's** tool suite (scanner, camera,
+trades, banking). It is a demo, not a universal router — `forge` is how you get one that
+knows *your* tools. `gpuless models` shows what you have and which are trained.
 
 **Layer 3 — download a brain:**
 

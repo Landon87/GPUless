@@ -35,6 +35,26 @@ def _mcp():
         sys.exit(2)
 
 
+def _need(kind: str = "route") -> None:
+    """Fail with an install command instead of an ImportError traceback.
+
+    torch is deliberately optional (it is ~2 GB); a stranger's first command should
+    tell them exactly what to install rather than dumping a stack trace.
+    """
+    mods = ("torch", "transformers") if kind == "route" else ("torch", "transformers", "peft")
+    missing = []
+    for m in mods:
+        try:
+            __import__(m)
+        except ImportError:
+            missing.append(m)
+    if missing:
+        extra = "route" if kind == "route" else "train"
+        print(f"gpuless: {kind} needs {' + '.join(missing)}, which is not installed.", file=sys.stderr)
+        print(f'  install it:  pip install "gpuless[{extra}]"', file=sys.stderr)
+        sys.exit(2)
+
+
 def _hum(n: float) -> str:
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if n < 1024 or unit == "TB":
@@ -74,7 +94,7 @@ def cmd_doctor(args) -> int:
         import torch
         print(f"  torch       : {torch.__version__}")
     except ImportError:
-        print("  torch       : NOT INSTALLED — route/serve need it: pip install \"gpuless-mcp[route]\"")
+        print("  torch       : NOT INSTALLED — route/serve need it: pip install \"gpuless[route]\"")
         ok = False
     try:
         import transformers
@@ -84,14 +104,21 @@ def cmd_doctor(args) -> int:
     d = bouncer.bouncer_dir()
     have = all((d / f).exists() for f in bouncer.NEEDED)
     print(f"  model files : {'present' if have else 'not downloaded yet — run: gpuless pull'}")
-    rr = paths.repo_root()
-    print(f"  factory     : {rr if rr else 'no repo checkout found — training needs one (or GPULESS_REPO)'}")
+    tr = paths.trainer_path()
+    where = "bundled with gpuless-mcp" if "site-packages" in str(tr) or not paths.repo_root() else "source checkout"
+    print(f"  factory     : {'present' if tr.exists() else 'MISSING'} ({where})")
+    try:
+        import peft  # noqa: F401
+        print("  peft        : installed (training ready)")
+    except ImportError:
+        print('  peft        : not installed — training needs it: pip install "gpuless[train]"')
     print("  status      :", "OK" if ok else "needs attention")
     return 0 if ok else 1
 
 
 # --------------------------------------------------------------------------- route
 def cmd_route(args) -> int:
+    _need("route")
     if args.model and args.model != "bouncer-64m":
         from . import qwen_router
         r = qwen_router.route(args.message, args.model)
@@ -164,6 +191,7 @@ def cmd_pull(args) -> int:
 
 # --------------------------------------------------------------------------- train
 def cmd_train(args) -> int:
+    _need("train")
     _, _, runs = _mcp()
     if args.data and not Path(args.data).exists():
         print(f"gpuless: data file not found: {args.data}", file=sys.stderr)
@@ -230,9 +258,39 @@ def cmd_runs(args) -> int:
 
 
 # --------------------------------------------------------------------------- forge
+STARTER_TOOLS = [
+    {"name": "search_web", "description": "search the internet for information", "args": {"query": "string"}},
+    {"name": "send_email", "description": "send an email to someone", "args": {"to": "string", "subject": "string", "body": "string"}},
+    {"name": "set_reminder", "description": "remind me to do something later", "args": {"what": "string", "when": "string"}},
+    {"name": "play_music", "description": "play music, an artist, or a playlist", "args": {"query": "string"}},
+    {"name": "get_weather", "description": "current weather for a place", "args": {"city": "string"}},
+    {"name": "create_event", "description": "put something on the calendar", "args": {"title": "string", "when": "string"}},
+    {"name": "set_timer", "description": "start a countdown timer", "args": {"minutes": "number"}},
+    {"name": "translate_text", "description": "translate text into another language", "args": {"text": "string", "language": "string"}},
+    {"name": "summarize_text", "description": "summarize a long piece of text", "args": {"text": "string"}},
+    {"name": "get_directions", "description": "directions to a place", "args": {"destination": "string"}},
+    {"name": "send_message", "description": "send a chat message on slack or discord", "args": {"channel": "string", "text": "string"}},
+    {"name": "read_file", "description": "read a file from disk", "args": {"path": "string"}},
+]
+
+
+def cmd_new_tools(args) -> int:
+    """Write a starter tool catalog so the first forge is one command, not a research project."""
+    out = Path(getattr(args, "out", "") or "tools.json")
+    if out.exists() and not args.force:
+        print(f"gpuless: {out} already exists — pass --force to overwrite", file=sys.stderr)
+        return 2
+    out.write_text(json.dumps({"tools": STARTER_TOOLS}, indent=2, ensure_ascii=False) + "\n")
+    print(f"wrote {out} — {len(STARTER_TOOLS)} example tools")
+    print("  edit it to match your own tools, then:")
+    print(f"    gpuless forge --tools {out} --name my-router")
+    return 0
+
+
 def cmd_forge(args) -> int:
     from . import forge as fg
 
+    _need("train")
     fg.run_forge(args.tools, name=args.name, samples=args.samples, key=args.key,
                  dry_run=args.dry_run, epochs=args.epochs, base=args.base)
     return 0
@@ -305,6 +363,7 @@ def _make_handler(model: str = ""):
 
 def cmd_serve(args) -> int:
     from http.server import ThreadingHTTPServer
+    _need("route")
     mname = getattr(args, "model", "") or "bouncer-64m"
     print(f"gpuless serve — http://127.0.0.1:{args.port}  (model: {mname})")
     print("endpoints: /health, /route, /v1/chat/completions  (model loads on first request)")
@@ -433,6 +492,11 @@ def main(argv=None) -> int:
     s.add_argument("--cmd", help="custom training command instead of the factory")
     s.add_argument("--smoke", action="store_true", help="1 epoch sanity run")
     s.set_defaults(_fn=cmd_train)
+
+    s = sub.add_parser("new-tools", help="write a starter tools.json to edit")
+    s.add_argument("--out", default="tools.json", help="where to write it (default: ./tools.json)")
+    s.add_argument("--force", action="store_true", help="overwrite an existing file")
+    s.set_defaults(_fn=cmd_new_tools)
 
     s = sub.add_parser("forge", help="train a router for YOUR tools (data -> train -> eval)")
     s.add_argument("--tools", required=True, help="JSON file with your tool list")

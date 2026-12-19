@@ -1,5 +1,8 @@
 # gpuless-mcp
 
+<!-- MCP registry ownership marker — the publisher reads this from the PyPI README. Do not remove. -->
+mcp-name: io.github.landon87/gpuless
+
 MCP server for **[GPUless](https://github.com/Landon87/GPUless)** — run and train small AI
 models on ordinary CPUs. No GPU. No cloud account. No per-call bills.
 

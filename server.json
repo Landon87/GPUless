@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.landon87/gpuless",
+  "description": "Small models on ordinary CPUs: route tool calls, train on your own tools. No GPU.",
+  "version": "0.1.5",
+  "websiteUrl": "https://github.com/Landon87/GPUless",
+  "repository": {
+    "url": "https://github.com/Landon87/GPUless",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "gpuless-mcp",
+      "version": "0.1.5",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

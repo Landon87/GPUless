@@ -27,6 +27,7 @@ from .paths import models_dir, runs_dir
 
 mcp = FastMCP(
     "gpuless",
+    version=__version__,  # without this the handshake advertises an empty version
     instructions=(
         "GPUless: run and train small AI models on ordinary CPUs. "
         "Use gpuless_route to turn short messages into tool calls with the local 64M "
