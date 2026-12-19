@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gpuless-mcp"
+version = "0.1.0"
+description = "GPUless MCP server — run and train small AI models on ordinary CPUs. No GPU required."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Landon87" }]
+keywords = ["mcp", "llm", "cpu", "edge-ai", "small-models", "tool-calling", "gpuless"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "mcp>=1.10,<3",
+    "huggingface_hub>=0.23",
+]
+
+[project.optional-dependencies]
+route = ["torch>=2.2", "transformers>=4.40"]
+
+[project.scripts]
+gpuless-mcp = "gpuless_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/Landon87/GPUless"
+Model = "https://huggingface.co/LandonDepaul/bouncer-64m"
+
+[tool.setuptools]
+packages = ["gpuless_mcp"]
