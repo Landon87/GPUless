@@ -139,22 +139,30 @@ def gpuless_train(
     eval_data: str = "",
     base: str = "Qwen/Qwen2.5-0.5B-Instruct",
     epochs: int = 3,
+    batch: int = 0,
+    max_len: int = 0,
 ) -> dict:
     """Start a narrow-task training run on this machine (background; CPU is fine, GPU if present).
 
     By default runs the GPUless factory trainer (factory/train_toolcall.py from a GPUless
-    repo checkout) on a JSONL dataset of {"conversations":[...]} rows. Pass `cmd` to run any
-    custom training command instead. The run lands in ~/.gpuless/runs/<id>/ with a train.log;
-    poll it with gpuless_status(run_id).
+    repo checkout) on a JSONL dataset of {"conversations":[...]} rows; batch/max_len are
+    auto-fit to this machine's free RAM (override with batch= / max_len=). Pass `cmd` to run
+    any custom training command instead. The run lands in ~/.gpuless/runs/<id>/ with a
+    train.log; poll it with gpuless_status(run_id).
     """
     try:
-        meta = runslib.launch_task(task, cmd=cmd, data=data, eval_data=eval_data, base=base, epochs=epochs)
+        meta = runslib.launch_task(task, cmd=cmd, data=data, eval_data=eval_data, base=base,
+                                   epochs=epochs, batch=batch or None, max_len=max_len or None)
     except RuntimeError as e:
         return {"error": str(e)}
-    meta["note"] = (
+    note = (
         "training started in the background; poll with gpuless_status. CPU runs are slow "
         "but real — check train.log for loss lines and the final holdout accuracy."
     )
+    if meta.get("fit"):
+        f = meta["fit"]
+        note += f" Auto-fit for this machine: batch={f['batch']}, max_len={f['max_len']} (RAM {f['ram_mb']} MB free)."
+    meta["note"] = note
     return meta
 
 

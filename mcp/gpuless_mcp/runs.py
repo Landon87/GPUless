@@ -26,15 +26,58 @@ def new_id(task: str) -> str:
     return f"{slug}-{time.strftime('%m%d-%H%M')}-{uuid.uuid4().hex[:4]}"
 
 
-def build_train_cmd(task: str, cmd: str = "", data: str = "", eval_data: str = "",
-                    base: str = "Qwen/Qwen2.5-0.5B-Instruct", epochs: int = 3):
-    """Build (run_id, command) for a training run.
+def _mem_available_mb() -> int:
+    """Available RAM in MB (GPULESS_FORCE_RAM_MB makes this testable)."""
+    forced = os.environ.get("GPULESS_FORCE_RAM_MB")
+    if forced:
+        try:
+            return int(forced)
+        except ValueError:
+            pass
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemAvailable"):
+                return int(line.split()[1]) // 1024
+    except Exception:
+        pass
+    return 99999
 
-    Uses the repo's factory unless `cmd` (custom command) is given.
+
+def auto_fit() -> dict:
+    """Pick safe (batch, max_len) for CPU LoRA training from available RAM.
+
+    Conservative on purpose — tuned from measured runs (~0.5B fp32 base):
+    batch1/len128 needed ~4.5GB available; batch2/len256 peaked ~5.2GB.
+    """
+    avail = _mem_available_mb()
+    if avail < 2500:
+        batch, max_len = 1, 96
+    elif avail < 4000:
+        batch, max_len = 1, 128
+    elif avail < 6000:
+        batch, max_len = 2, 160
+    elif avail < 9000:
+        batch, max_len = 3, 192
+    elif avail < 14000:
+        batch, max_len = 4, 256
+    elif avail < 22000:
+        batch, max_len = 6, 320
+    else:
+        batch, max_len = 8, 384
+    return {"ram_mb": avail, "batch": batch, "max_len": max_len, "tight": avail < 2500}
+
+
+def build_train_cmd(task: str, cmd: str = "", data: str = "", eval_data: str = "",
+                    base: str = "Qwen/Qwen2.5-0.5B-Instruct", epochs: int = 3,
+                    batch=None, max_len=None):
+    """Build (run_id, command, fit) for a training run.
+
+    Uses the repo's factory unless `cmd` (custom command) is given. With the factory,
+    batch/max_len default to an auto-fit for this machine's free RAM.
     Raises RuntimeError with an actionable message when neither is available.
     """
     if cmd:
-        return new_id(task), cmd
+        return new_id(task), cmd, None
     r = repo_root()
     if r is None:
         raise RuntimeError(
@@ -43,18 +86,26 @@ def build_train_cmd(task: str, cmd: str = "", data: str = "", eval_data: str = "
     fac = r / "factory" / "train_toolcall.py"
     if not fac.exists():
         raise RuntimeError(f"factory trainer not found at {fac} — pass a custom command")
+    fit = auto_fit()
+    b = int(batch) if batch else fit["batch"]
+    ml = int(max_len) if max_len else fit["max_len"]
+    fit = {**fit, "batch": b, "max_len": ml, "auto": not (batch or max_len)}
     d = data or str(r / "data" / "sft_toolcall.jsonl")
     ev = eval_data or str(r / "data" / "eval_toolcall55.jsonl")
     rid = new_id(task)
     out = runs_dir() / rid / "out"
-    c = f"python3 {fac} --data {d} --eval {ev} --base {base} --epochs {int(epochs)} --out {out}"
-    return rid, c
+    c = (f"python3 {fac} --data {d} --eval {ev} --base {base} --epochs {int(epochs)} "
+         f"--batch {b} --max_len {ml} --out {out}")
+    return rid, c, fit
 
 
 def launch_task(task: str, **kw) -> dict:
     """build_train_cmd + launch — the one path both the CLI and MCP use."""
-    rid, c = build_train_cmd(task, **kw)
-    return launch(task, c, rid=rid)
+    rid, c, fit = build_train_cmd(task, **kw)
+    meta = launch(task, c, rid=rid)
+    if fit:
+        meta["fit"] = fit
+    return meta
 
 
 def launch(task: str, cmd: str, rid: str | None = None, cwd: str | None = None) -> dict:

@@ -29,7 +29,7 @@ gpuless route "remind me to call mom at 6"
 | `gpuless route "msg"` | map a message to tool calls (`--json` for machines) |
 | `gpuless models` | list local models + training runs |
 | `gpuless pull` | download the 64M Bouncer model (~137 MB, once) |
-| `gpuless train --data ex.jsonl` | train on your own examples on this CPU |
+| `gpuless train --data ex.jsonl` | train on your own examples — **auto-fits batch/length to your free RAM** |
 | `gpuless runs [id]` | list runs, or inspect one (status + log tail) |
 | `gpuless serve` | local HTTP: `/health`, `/route`, `/v1/chat/completions` |
 

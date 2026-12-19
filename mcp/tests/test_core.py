@@ -53,6 +53,15 @@ def main():
     check("parse_calls valid", ok == [{"t": "scan_fire", "a": {"minutes": 15}}])
     check("parse_calls garbage -> None", bn.parse_calls("not json") is None)
 
+    # auto-fit heuristic (forced RAM via env)
+    os.environ["GPULESS_FORCE_RAM_MB"] = "3000"
+    fit = rl.auto_fit()
+    check("auto_fit tight RAM", fit["batch"] == 1 and fit["max_len"] == 128, str(fit))
+    os.environ["GPULESS_FORCE_RAM_MB"] = "16000"
+    fit = rl.auto_fit()
+    check("auto_fit big RAM", fit["batch"] >= 4 and fit["max_len"] >= 256, str(fit))
+    del os.environ["GPULESS_FORCE_RAM_MB"]
+
     # guide + status + models via the actual tool functions
     g = fn(sv.gpuless_guide)()
     check("guide returns text", isinstance(g, str) and "GPUless" in g and "gpuless_route" in g)

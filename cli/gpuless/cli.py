@@ -155,11 +155,19 @@ def cmd_train(args) -> int:
             eval_data=args.eval_data or "",
             base=args.base,
             epochs=epochs,
+            batch=args.batch or None,
+            max_len=args.max_len or None,
         )
     except RuntimeError as e:
         print(f"gpuless: {e}", file=sys.stderr)
         return 2
     print(f"training started: {meta['id']}")
+    if meta.get("fit"):
+        f = meta["fit"]
+        how = "auto-fit" if f.get("auto") else "manual"
+        print(f"  fit  : batch={f['batch']} max_len={f['max_len']} ({how}, RAM {f['ram_mb']} MB free)")
+        if f.get("tight"):
+            print("  warn : RAM is tight — the run may be slow or fail; close other apps first")
     print(f"  log  : {meta['dir']}/train.log")
     print(f"  watch: gpuless runs {meta['id']}")
     if args.smoke:
@@ -375,6 +383,9 @@ def main(argv=None) -> int:
     s.add_argument("--task", default="my-task")
     s.add_argument("--base", default="Qwen/Qwen2.5-0.5B-Instruct")
     s.add_argument("--epochs", type=int, default=3)
+    s.add_argument("--batch", type=int, default=0, help="override auto-fit batch size")
+    s.add_argument("--max-len", type=int, default=0, dest="max_len",
+                   help="override auto-fit max sequence length")
     s.add_argument("--cmd", help="custom training command instead of the factory")
     s.add_argument("--smoke", action="store_true", help="1 epoch sanity run")
     s.set_defaults(_fn=cmd_train)

@@ -36,6 +36,9 @@ def main():
     p = run(["--help"])
     check("help", p.returncode == 0 and "gpuless" in p.stdout)
 
+    p = run(["train", "--help"])
+    check("train help (auto-fit flags)", "--batch" in p.stdout and "--max-len" in p.stdout)
+
     p = run(["doctor"])
     check("doctor", "cpu cores" in p.stdout and "model files" in p.stdout, f"rc={p.returncode}")
 

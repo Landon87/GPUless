@@ -40,7 +40,7 @@ Want local model inference too? Use `uvx --from "gpuless-mcp[route]" gpuless-mcp
 | tool | what it does |
 |---|---|
 | `gpuless_route` | maps a short message to executable tool calls with the local 64M **Bouncer** model (CPU, ~0.7s/msg warm) |
-| `gpuless_train` | starts a narrow-task training run on this machine — runs land in `~/.gpuless/runs/<id>/` |
+| `gpuless_train` | starts a narrow-task training run on this machine (auto-fits batch/length to free RAM) — runs land in `~/.gpuless/runs/<id>/` |
 | `gpuless_status` | machine (CPU/RAM/GPU) + local models + training runs (+ one run's log tail) |
 | `gpuless_models` | list local model weights and run outputs with sizes |
 | `gpuless_guide` | what GPUless is and how to use it |
