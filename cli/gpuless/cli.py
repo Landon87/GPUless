@@ -131,7 +131,12 @@ def cmd_models(args) -> int:
                 cfg = json.loads((d / "config.json").read_text())
             except Exception:
                 cfg = {}
-            state = "trained" if (d / "adapter-merged").exists() else "training/pending"
+            if (d / "adapter-merged").exists():
+                state = "trained"
+            elif cfg.get("dry_run"):
+                state = "dry-run — not trained"
+            else:
+                state = "training/pending"
             print(f"forge/{d.name:18} {len(cfg.get('tools', []))} tools  [{state}]")
             ffound = True
         if ffound:

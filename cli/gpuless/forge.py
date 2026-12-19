@@ -260,6 +260,7 @@ def run_forge(tools_path: str, name: str | None = None, samples: int = 96, key: 
     (fdir / "data" / "eval.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in ev) + "\n")
     cfg = {"name": slug, "kind": "forge-router", "base": base or "Qwen/Qwen2.5-0.5B-Instruct",
            "tools": tools, "label_prompt": lp, "created": int(time.time()),
+           "dry_run": bool(dry_run),
            "samples": {"train": len(sft), "eval": len(ev)}}
     (fdir / "config.json").write_text(json.dumps(cfg, indent=1, ensure_ascii=False))
     print(f"forge: data ready → {fdir / 'data'} ({len(sft)} train / {len(ev)} eval)")

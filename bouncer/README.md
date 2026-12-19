@@ -23,7 +23,24 @@ hf download LandonDepaul/bouncer-64m router_toolcall_v2_768.pth --local-dir out
 python3 eval_toolcall.py router_toolcall_v2
 ```
 
-> ⚠️ Known regression: newer training candidates (`v3b`, `nightshift_cand`) currently score 0% valid JSON. `router_toolcall_v2` remains the production checkpoint; the Nightshift gate is meant to catch exactly this and hasn't yet.
+**Audit every weight on disk** — this is the regression gate, and it exits non-zero if
+the current checkpoint fails:
+
+```bash
+cd bouncer
+WEIGHTS_DIR=~/.openclaw/workspace/minimind/out python3 eval_toolcall.py all
+```
+
+It prints a PASS/FAIL table and writes `toolcall_status.json` next to the weights.
+`bin/bouncer.py` refuses to load any weight recorded as failing there.
+
+> ⚠️ Three older candidates fail: `router_toolcall` (70% valid / 45% tool-seq),
+> `v3` (75% / 32%), `v3b` (0% / 0%). Kept for forensics, not for use.
+>
+> `nightshift_cand` is **not comparable** — Nightshift trains the *intent* model
+> (`{"label","why"}`, the one `routerd` serves), not the toolcall model, so it scores
+> 0% against `toolcall_gold.jsonl` by design rather than by regression. Comparing the
+> two was a measurement error on our side, not a gate failure.
 
 ## How it was built
 

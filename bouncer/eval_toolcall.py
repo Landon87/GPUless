@@ -41,11 +41,13 @@ GOLD = pathlib.Path(os.environ.get("GOLD_PATH") or _find(
     "distill/data/toolcall_gold.jsonl", HERE / "distill/data/toolcall_gold.jsonl",
     HERE / "toolcall_gold.jsonl", what="toolcall_gold.jsonl"))
 TOKDIR = str(_find("model", HERE / "model", HERE, what="tokenizer dir"))
+WDIR = os.environ.get("WEIGHTS_DIR", "")  # score weights living outside the repo
 
 
 def load(weight):
     tok = AutoTokenizer.from_pretrained(TOKDIR)
-    wpath = _find(f"out/{weight}_{HID}.pth", HERE / f"out/{weight}_{HID}.pth",
+    wpath = _find(*([f"{WDIR}/{weight}_{HID}.pth"] if WDIR else []),
+                  f"out/{weight}_{HID}.pth", HERE / f"out/{weight}_{HID}.pth",
                   HERE / f"{weight}_{HID}.pth", HERE / "hf-release" / f"{weight}_{HID}.pth",
                   what=f"weights {weight}_{HID}.pth")
     m = MiniMindForCausalLM(MiniMindConfig(hidden_size=HID, num_hidden_layers=LAY))
@@ -91,10 +93,16 @@ def norm(calls):
 def main():
     weight = sys.argv[1] if len(sys.argv) > 1 else "router_toolcall_v2"
     rows = [json.loads(l) for l in GOLD.read_text().splitlines() if l.strip()]
-    model, tok = load(weight)
+    min_valid = float(os.environ.get("EVAL_MIN_VALID", "0.90"))
+    min_tool = float(os.environ.get("EVAL_MIN_TOOLSEQ", "0.85"))
+
+    if weight == "all":
+        sys.exit(sweep(rows, min_valid, min_tool))
+
     n = len(rows)
-    valid = tool_ok = exact = 0
+    model, tok = load(weight)
     t_start = time.time()
+    valid = tool_ok = exact = 0
     fails = []
     for r in rows:
         raw = gen(model, tok, r["rule"])
@@ -122,11 +130,61 @@ def main():
         print("\nfails:")
         for f in fails[:20]:
             print(f"  {f[0][:55]!r:58} {f[1]}")
-    min_valid = float(os.environ.get("EVAL_MIN_VALID", "0.90"))
-    min_tool = float(os.environ.get("EVAL_MIN_TOOLSEQ", "0.85"))
     ok = (valid / n) >= min_valid and (tool_ok / n) >= min_tool
     print(f"\ngate: {'PASS' if ok else 'FAIL'} (min valid {min_valid:.0%}, min tool-seq {min_tool:.0%})")
     sys.exit(0 if ok else 1)
+
+
+def sweep(rows, min_valid, min_tool):
+    """Score every toolcall weight on disk and print one table.
+
+    Exists because nothing was gating these at all: a 0%-valid-JSON weight could sit
+    in out/ and be picked up by anything that names it.
+    """
+    wdir = pathlib.Path(WDIR) if WDIR else pathlib.Path("out")
+    pats = sorted(wdir.glob(f"*toolcall*_{HID}.pth"))
+    if not pats:
+        print(f"no *toolcall*_{HID}.pth under {wdir}")
+        return 1
+    current = os.environ.get("CURRENT_WEIGHT", "router_toolcall_v2")
+    results, worst_current = [], True
+    for p in pats:
+        w = p.name[: -len(f"_{HID}.pth")]
+        try:
+            model, tok = load(w)
+        except Exception as e:
+            print(f"  ?? {w}: load failed ({e})")
+            results.append((w, 0, 0, 0, len(rows), False))
+            continue
+        valid = tool_ok = exact = 0
+        for r in rows:
+            pred = parse_calls(gen(model, tok, r["rule"]))
+            if pred is None:
+                continue
+            valid += 1
+            gold, got = norm(r["call"]["calls"]), norm(pred)
+            tool_ok += int([c["t"] for c in got] == [c["t"] for c in gold])
+            exact += int(got == gold)
+        n = len(rows)
+        ok = (valid / n) >= min_valid and (tool_ok / n) >= min_tool
+        results.append((w, valid, tool_ok, exact, n, ok))
+        if w == current:
+            worst_current = ok
+
+    print(f"\n=== TOOLCALL WEIGHT SWEEP ({wdir}, n={len(rows)}) ===")
+    print(f"{'weight':28} {'valid':>7} {'toolseq':>8} {'exact':>7}  gate")
+    for w, v, t, e, n, ok in sorted(results, key=lambda x: -x[2]):
+        mark = "PASS" if ok else "FAIL"
+        print(f"{w:28} {v/n:6.1%} {t/n:7.1%} {e/n:6.1%}  {mark}"
+              + ("   <- current" if w == current else ""))
+    bad = [w for w, v, t, e, n, ok in results if not ok]
+    print(f"\n{len(bad)} failing: {', '.join(bad) if bad else 'none'}")
+    status = {"weights": [{"name": w, "valid": v / n, "toolseq": t / n, "exact": e / n, "pass": ok}
+                          for w, v, t, e, n, ok in results],
+              "current": current, "current_ok": worst_current, "ts": int(time.time())}
+    pathlib.Path(wdir / "toolcall_status.json").write_text(json.dumps(status, indent=1))
+    print(f"wrote {wdir/'toolcall_status.json'}")
+    return 0 if worst_current else 1
 
 
 if __name__ == "__main__":
