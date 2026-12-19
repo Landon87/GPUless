@@ -93,7 +93,7 @@ _Larger 18-tool build on free Kaggle GPU: results landing this week._
 
 ## Quickstart
 
-> ⏳ **The packages are landing this week** — star the repo to catch the drop. Every install below is one command: no GPU, no Docker, no cloud account. **On first run, a guided setup walks you through it** — pick your path, add keys if you have them, done.
+> ✅ **`gpuless-mcp` is live on PyPI** → https://pypi.org/project/gpuless-mcp/ — the `gpuless` CLI (with a guided first-run setup) lands next; star the repo to catch it. Every install below is one command: no GPU, no Docker, no cloud account.
 
 **Layer 1 — give any agent a GPUless brain (30 seconds):**
 
@@ -101,9 +101,9 @@ _Larger 18-tool build on free Kaggle GPU: results landing this week._
 uvx gpuless-mcp        # MCP server — Claude Desktop, OpenClaw, Cursor, anything
 ```
 
-Needs only [`uv`](https://docs.astral.sh/uv/) — a one-line install. `uvx` fetches the server, its dependencies, and the model weights by itself, then runs everything locally and offline.
+Needs only [`uv`](https://docs.astral.sh/uv/) — a one-line install. `uvx` fetches the server and its dependencies by itself; model weights download on first use. Everything then runs locally and offline.
 
-**Layer 2 — train your own specialist:**
+**Layer 2 — train your own specialist:** *(the `gpuless` CLI lands next — today, the same CPU pipeline runs via the MCP's `gpuless_train` tool or `factory/` in this repo)*
 
 ```bash
 pip install gpuless
@@ -115,7 +115,7 @@ Needs Python 3.10+ and pip — that's all. Dependencies resolve themselves; trai
 
 **Layer 3 — download a brain:**
 
-Weights on HuggingFace: GGUF (CPU), merged (GPU owners), LoRA adapters (trainers). Serve a GGUF with [Ollama](https://ollama.com) or llama.cpp.
+Weights on HuggingFace: the fp32 checkpoint (CPU-ready — runs in PyTorch today, see the model card), plus tokenizer, code and eval. GGUF / merged / LoRA exports are next; serve a GGUF with [Ollama](https://ollama.com) or llama.cpp once exported.
 
 ## How it works
 

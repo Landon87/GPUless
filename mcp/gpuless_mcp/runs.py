@@ -97,15 +97,16 @@ def list_runs(limit: int = 10) -> list:
     out = []
     for d in ds[:limit]:
         try:
-            meta = json.loads((d / "run.json").read_text())
+            info = run_info(d.name)
         except Exception:
-            meta = {"id": d.name}
+            info = {"id": d.name}
         out.append(
             {
-                "id": meta.get("id", d.name),
-                "task": meta.get("task"),
-                "status": meta.get("status"),
-                "created": meta.get("created"),
+                "id": info.get("id", d.name),
+                "task": info.get("task"),
+                "status": info.get("status"),
+                "exit_code": info.get("exit_code"),
+                "created": info.get("created"),
             }
         )
     return out

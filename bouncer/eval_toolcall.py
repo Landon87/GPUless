@@ -2,23 +2,54 @@
 
 Metrics: valid_json %, tool-sequence match %, exact-call match %.
 Exact = normalized full JSON equality (call order, keys, arg values).
+
+Runs from either layout:
+  * repo checkout:   cd bouncer && python3 eval_toolcall.py router_toolcall_v2
+  * release folder:  cd hf-release && python3 eval_toolcall.py router_toolcall_v2
+(when run from the repo, weights are also found under ../hf-release/).
+
+Exit code: 0 when metrics pass the gate thresholds (env EVAL_MIN_VALID /
+EVAL_MIN_TOOLSEQ, defaults 0.90 / 0.85) — usable as a regression gate.
 """
-import json, os, re, sys, time, warnings, pathlib, torch
+import json, os, sys, time, warnings, pathlib, torch
 warnings.filterwarnings("ignore")
 from transformers import AutoTokenizer
-from model.model_minimind import MiniMindConfig, MiniMindForCausalLM
+
+HERE = pathlib.Path(__file__).resolve().parent
+try:
+    from model.model_minimind import MiniMindConfig, MiniMindForCausalLM
+except ImportError:  # release folder: flat files next to this script
+    sys.path.insert(0, str(HERE))
+    from model_minimind import MiniMindConfig, MiniMindForCausalLM
 
 HID, LAY, DEV = 768, 8, "cpu"
-CFG = json.loads(pathlib.Path("distill/config_toolcall.json").read_text())
+
+
+def _find(*cands, what=""):
+    for c in cands:
+        p = pathlib.Path(c)
+        if p.exists():
+            return p
+    raise SystemExit(f"eval_toolcall: cannot find {what or 'file'} (tried: {', '.join(map(str, cands))})")
+
+
+CFG = json.loads(_find("distill/config_toolcall.json", HERE / "distill/config_toolcall.json",
+                       HERE / "config_toolcall.json", what="config_toolcall.json").read_text())
 LABELS = [l.lower() for l in CFG["labels"]]
 LP = CFG["label_prompt"].replace("{labels}", "|".join(LABELS))
-GOLD = pathlib.Path(os.environ.get("GOLD_PATH", "distill/data/toolcall_gold.jsonl"))
+GOLD = pathlib.Path(os.environ.get("GOLD_PATH") or _find(
+    "distill/data/toolcall_gold.jsonl", HERE / "distill/data/toolcall_gold.jsonl",
+    HERE / "toolcall_gold.jsonl", what="toolcall_gold.jsonl"))
+TOKDIR = str(_find("model", HERE / "model", HERE, what="tokenizer dir"))
 
 
 def load(weight):
-    tok = AutoTokenizer.from_pretrained("model")
+    tok = AutoTokenizer.from_pretrained(TOKDIR)
+    wpath = _find(f"out/{weight}_{HID}.pth", HERE / f"out/{weight}_{HID}.pth",
+                  HERE / f"{weight}_{HID}.pth", HERE / "hf-release" / f"{weight}_{HID}.pth",
+                  what=f"weights {weight}_{HID}.pth")
     m = MiniMindForCausalLM(MiniMindConfig(hidden_size=HID, num_hidden_layers=LAY))
-    m.load_state_dict(torch.load(f"out/{weight}_{HID}.pth", map_location=DEV), strict=True)
+    m.load_state_dict(torch.load(wpath, map_location=DEV), strict=True)
     return m.eval().to(DEV), tok
 
 
@@ -53,11 +84,12 @@ def parse_calls(txt):
 
 
 def norm(calls):
-    return [{"t": str(c.get("t", "")).lower().strip(), "a": {str(k): v for k, v in sorted(c.get("a", {}).items())}} for c in calls]
+    return [{"t": str(c.get("t", "")).lower().strip(),
+             "a": {str(k): v for k, v in sorted(c.get("a", {}).items())}} for c in calls]
 
 
 def main():
-    weight = sys.argv[1] if len(sys.argv) > 1 else "router_toolcall"
+    weight = sys.argv[1] if len(sys.argv) > 1 else "router_toolcall_v2"
     rows = [json.loads(l) for l in GOLD.read_text().splitlines() if l.strip()]
     model, tok = load(weight)
     n = len(rows)
@@ -75,8 +107,8 @@ def main():
         got = norm(pred)
         t_match = [c["t"] for c in got] == [c["t"] for c in gold]
         e_match = got == gold
-        tool_ok += t_match
-        exact += e_match
+        tool_ok += int(t_match)
+        exact += int(e_match)
         if not t_match:
             fails.append((r["rule"], f"gold={[c['t'] for c in gold]} pred={[c['t'] for c in got]}", ""))
         elif not e_match:
@@ -90,6 +122,11 @@ def main():
         print("\nfails:")
         for f in fails[:20]:
             print(f"  {f[0][:55]!r:58} {f[1]}")
+    min_valid = float(os.environ.get("EVAL_MIN_VALID", "0.90"))
+    min_tool = float(os.environ.get("EVAL_MIN_TOOLSEQ", "0.85"))
+    ok = (valid / n) >= min_valid and (tool_ok / n) >= min_tool
+    print(f"\ngate: {'PASS' if ok else 'FAIL'} (min valid {min_valid:.0%}, min tool-seq {min_tool:.0%})")
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":

@@ -46,6 +46,27 @@ def _local_release() -> Path | None:
     return None
 
 
+def _hf_download(files, dest) -> None:
+    """Download release files from HF; retry with the proxy env stripped on proxy errors."""
+    from huggingface_hub import hf_hub_download
+
+    try:
+        for f in files:
+            hf_hub_download(repo_id=HF_REPO, filename=f, local_dir=str(dest))
+        return
+    except Exception as e:
+        msg = f"{type(e).__name__}: {e}"
+        if "proxy" not in msg.lower() and "407" not in msg:
+            raise
+        print(f"hf download blocked by proxy ({msg[:100]}); retrying without proxy env…")
+    saved = {k: os.environ.pop(k) for k in [k for k in os.environ if "proxy" in k.lower()]}
+    try:
+        for f in files:
+            hf_hub_download(repo_id=HF_REPO, filename=f, local_dir=str(dest))
+    finally:
+        os.environ.update(saved)
+
+
 def ensure_model() -> Path:
     """Make sure weights/code/tokenizer/config exist locally; copy or download missing ones."""
     d = bouncer_dir()
@@ -62,10 +83,7 @@ def ensure_model() -> Path:
                 shutil.copy2(src, d / f)
         missing = [f for f in NEEDED if not (d / f).exists()]
     if missing:
-        from huggingface_hub import hf_hub_download
-
-        for f in missing:
-            hf_hub_download(repo_id=HF_REPO, filename=f, local_dir=str(d))
+        _hf_download(missing, d)
     return d
 
 

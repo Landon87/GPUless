@@ -72,12 +72,27 @@ def main():
     args = ap.parse_args()
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    dt = torch.bfloat16 if (dev == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
+    if dev == "cuda":
+        dt = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    else:
+        # CPU: fp16 training is unsupported/very slow on most ops — fp32 is the correct default.
+        dt = torch.float32
     print(f"[env] device={dev} dtype={dt} base={args.base}", flush=True)
+    try:
+        avail = int(next(l for l in open("/proc/meminfo") if l.startswith("MemAvailable")).split()[1]) // 1024
+        print(f"[env] RAM available: {avail} MB", flush=True)
+        if avail < 3500:
+            print("[warn] low available RAM — consider --batch 1 --max_len 128, or free memory first", flush=True)
+    except Exception:
+        pass
     tok = AutoTokenizer.from_pretrained(args.base)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(args.base, torch_dtype=dt, device_map=dev)
+    try:
+        model = AutoModelForCausalLM.from_pretrained(args.base, dtype=dt)
+    except TypeError:  # older transformers
+        model = AutoModelForCausalLM.from_pretrained(args.base, torch_dtype=dt)
+    model = model.to(dev)
     lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
                       target_modules=["q_proj", "k_proj", "v_proj", "o_proj"])
     model = get_peft_model(model, lora)
