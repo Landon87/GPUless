@@ -119,11 +119,13 @@ def cmd_doctor(args) -> int:
 # --------------------------------------------------------------------------- route
 def cmd_route(args) -> int:
     _need("route")
-    if args.model and args.model != "bouncer-64m":
+    bouncer, _, _ = _mcp()
+    if args.model and args.model in getattr(bouncer, "PROFILES", {}):
+        r = bouncer.route(args.message, args.model)
+    elif args.model and args.model != "bouncer-64m":
         from . import qwen_router
         r = qwen_router.route(args.message, args.model)
     else:
-        bouncer, _, _ = _mcp()
         r = bouncer.route(args.message)
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=1 if args.pretty else None))
@@ -141,10 +143,17 @@ def cmd_route(args) -> int:
 
 # --------------------------------------------------------------------------- models
 def cmd_models(args) -> int:
-    _, paths, runs = _mcp()
-    md = paths.models_dir()
+    bouncer, paths, runs = _mcp()
+    profiles = getattr(bouncer, "PROFILES", {})
     found = False
-    for d in sorted(p for p in md.iterdir() if p.is_dir()):
+    if profiles:
+        for name, p in profiles.items():
+            d = paths.models_dir() / name
+            have = d.is_dir() and (d / p["weight"]).exists()
+            print(f"{name:24} {'downloaded' if have else 'not downloaded':14}  {p['desc']}")
+            found = True
+    md = paths.models_dir()
+    for d in sorted(p for p in md.iterdir() if p.is_dir() and p.name not in profiles):
         w = [f for f in d.iterdir() if f.suffix in (".pth", ".gguf", ".safetensors")]
         print(f"{d.name:24} {len(w)} file(s)  {_hum(sum(f.stat().st_size for f in w)):>8}")
         found = True
@@ -180,11 +189,14 @@ def cmd_models(args) -> int:
 def cmd_pull(args) -> int:
     bouncer, _, _ = _mcp()
     name = args.name or "bouncer-64m"
-    if name != "bouncer-64m":
-        print(f"only bouncer-64m is in the catalog right now (asked: {name})", file=sys.stderr)
+    profiles = getattr(bouncer, "PROFILES", {})
+    if profiles and name not in profiles:
+        print(f"unknown model {name!r}; available: {', '.join(profiles)}", file=sys.stderr)
         return 1
-    print("fetching bouncer-64m (first time ~137 MB; local repo copies are instant)…")
-    d = bouncer.ensure_model()
+    print(f"fetching {name} (first time ~137 MB; local repo copies are instant)…")
+    if profiles:
+        print(f"  {profiles[name]['desc']}")
+    d = bouncer.ensure_model(name)
     print(f"ready → {d}")
     return 0
 

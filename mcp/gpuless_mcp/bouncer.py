@@ -17,42 +17,63 @@ from pathlib import Path
 
 from .paths import models_dir, repo_root
 
-HF_REPO = "LandonDepaul/bouncer-64m"
-WEIGHT_NAME = "router_toolcall_v2_768.pth"
-NEEDED = [
-    WEIGHT_NAME,
-    "model_minimind.py",
-    "tokenizer.json",
-    "tokenizer_config.json",
-    "config_toolcall.json",
-]
+# Two routers ship: the original demo (trained on the author's tools) and a generic
+# one built for strangers. Same 64M architecture, different weights + prompt config.
+PROFILES = {
+    "bouncer-64m": {
+        "repo": "LandonDepaul/bouncer-64m",
+        "weight": "router_toolcall_v2_768.pth",
+        "config": "config_toolcall.json",
+        "desc": "demo router — the author's own suite (scanner, cameras, trades, banking)",
+    },
+    "bouncer-generic": {
+        "repo": "LandonDepaul/bouncer-generic-64m",
+        "weight": "bouncer_generic_768.pth",
+        "config": "config_toolcall_generic.json",
+        "desc": "generic router — 12 everyday tools (search, email, reminders, weather, timers…)",
+    },
+}
+DEFAULT_PROFILE = "bouncer-64m"
 
-_MODEL = None
-_TOK = None
-_CFG = None
+_CACHE: dict = {}
 
 
-def bouncer_dir() -> Path:
-    d = Path(os.environ.get("GPULESS_BOUNCER_DIR", str(models_dir() / "bouncer-64m")))
+def profile(name: str | None = None) -> dict:
+    return PROFILES.get(name or DEFAULT_PROFILE) or PROFILES[DEFAULT_PROFILE]
+
+
+def needed(name: str | None = None) -> list:
+    p = profile(name)
+    return [p["weight"], "model_minimind.py", "tokenizer.json", "tokenizer_config.json", p["config"]]
+
+
+NEEDED = needed()  # kept for callers that read the module constant
+
+
+def bouncer_dir(name: str | None = None) -> Path:
+    slug = name if name in PROFILES else DEFAULT_PROFILE
+    d = Path(os.environ.get("GPULESS_BOUNCER_DIR", str(models_dir() / slug)))
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
-def _local_release() -> Path | None:
-    """A GPUless repo checkout ships the same release files under bouncer/hf-release."""
+def _local_release(name: str | None = None) -> Path | None:
+    """A GPUless repo checkout ships the default release under bouncer/hf-release."""
     r = repo_root()
-    if r and (r / "bouncer" / "hf-release" / WEIGHT_NAME).exists():
+    p = profile(name)
+    if r and (r / "bouncer" / "hf-release" / p["weight"]).exists():
         return r / "bouncer" / "hf-release"
     return None
 
 
-def _hf_download(files, dest) -> None:
+def _hf_download(files, dest, repo: str | None = None) -> None:
     """Download release files from HF; retry with the proxy env stripped on proxy errors."""
     from huggingface_hub import hf_hub_download
+    repo = repo or profile()["repo"]
 
     try:
         for f in files:
-            hf_hub_download(repo_id=HF_REPO, filename=f, local_dir=str(dest))
+            hf_hub_download(repo_id=repo, filename=f, local_dir=str(dest))
         return
     except Exception as e:
         msg = f"{type(e).__name__}: {e}"
@@ -62,18 +83,20 @@ def _hf_download(files, dest) -> None:
     saved = {k: os.environ.pop(k) for k in [k for k in os.environ if "proxy" in k.lower()]}
     try:
         for f in files:
-            hf_hub_download(repo_id=HF_REPO, filename=f, local_dir=str(dest))
+            hf_hub_download(repo_id=repo, filename=f, local_dir=str(dest))
     finally:
         os.environ.update(saved)
 
 
-def ensure_model() -> Path:
+def ensure_model(name: str | None = None) -> Path:
     """Make sure weights/code/tokenizer/config exist locally; copy or download missing ones."""
-    d = bouncer_dir()
-    missing = [f for f in NEEDED if not (d / f).exists()]
+    p = profile(name)
+    files = needed(name)
+    d = bouncer_dir(name)
+    missing = [f for f in files if not (d / f).exists()]
     if not missing:
         return d
-    local = _local_release()
+    local = _local_release(name)
     if local is not None:
         import shutil
 
@@ -81,9 +104,9 @@ def ensure_model() -> Path:
             src = local / f
             if src.exists():
                 shutil.copy2(src, d / f)
-        missing = [f for f in NEEDED if not (d / f).exists()]
+        missing = [f for f in files if not (d / f).exists()]
     if missing:
-        _hf_download(missing, d)
+        _hf_download(missing, d, p["repo"])
     return d
 
 
@@ -104,34 +127,48 @@ def parse_calls(txt: str):
     return calls
 
 
-def load():
+def load(name: str | None = None):
     """Load (once) and return (model, tokenizer, config). Raises ImportError without torch."""
-    global _MODEL, _TOK, _CFG
-    if _MODEL is not None:
-        return _MODEL, _TOK, _CFG
+    slug = name if name in PROFILES else DEFAULT_PROFILE
+    if slug in _CACHE:
+        return _CACHE[slug]
     import sys
 
     import torch
     from transformers import AutoTokenizer
 
-    d = ensure_model()
+    p = profile(slug)
+    d = ensure_model(slug)
     sys.path.insert(0, str(d))
     from model_minimind import MiniMindConfig, MiniMindForCausalLM  # type: ignore
 
-    cfg = json.loads((d / "config_toolcall.json").read_text())
+    cfg = json.loads((d / p["config"]).read_text())
     tok = AutoTokenizer.from_pretrained(str(d))
     model = MiniMindForCausalLM(MiniMindConfig(hidden_size=768, num_hidden_layers=8))
-    model.load_state_dict(torch.load(d / WEIGHT_NAME, map_location="cpu"), strict=True)
+    model.load_state_dict(torch.load(d / p["weight"], map_location="cpu"), strict=True)
     model.eval()
-    _MODEL, _TOK, _CFG = model, tok, cfg
-    return _MODEL, _TOK, _CFG
+    _CACHE[slug] = (model, tok, cfg)
+    return _CACHE[slug]
 
 
-def route(message: str) -> dict:
+def route(message: str, model_name: str | None = None) -> dict:
     """Route a message to tool calls with the local Bouncer model."""
     t0 = time.time()
+    if model_name and model_name not in PROFILES:
+        # Silent fallback would route the user's text through a model that knows a
+        # different tool set — wrong answers delivered confidently. Fail loudly.
+        return {
+            "calls": [],
+            "error": f"unknown router {model_name!r}",
+            "available": sorted(PROFILES),
+            "hint": "build your own with `gpuless forge --tools tools.json --name <name>` "
+                    "and use `gpuless route --model <name>` from the CLI",
+            "ms": int((time.time() - t0) * 1000),
+            "model": model_name,
+        }
+    slug = model_name if model_name in PROFILES else DEFAULT_PROFILE
     try:
-        model, tok, cfg = load()
+        model, tok, cfg = load(slug)
     except ImportError as e:
         return {
             "error": "route needs torch + transformers (CPU wheels are fine): "
@@ -161,7 +198,7 @@ def route(message: str) -> dict:
     res = {
         "calls": calls or [],
         "ms": int((time.time() - t0) * 1000),
-        "model": "bouncer-64m",
+        "model": slug,
     }
     if calls is None:
         res["error"] = "model output was not valid JSON"

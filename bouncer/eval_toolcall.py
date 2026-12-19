@@ -33,8 +33,12 @@ def _find(*cands, what=""):
     raise SystemExit(f"eval_toolcall: cannot find {what or 'file'} (tried: {', '.join(map(str, cands))})")
 
 
-CFG = json.loads(_find("distill/config_toolcall.json", HERE / "distill/config_toolcall.json",
-                       HERE / "config_toolcall.json", what="config_toolcall.json").read_text())
+_CFG_PATH = os.environ.get("CONFIG_PATH")
+CFG = json.loads(
+    pathlib.Path(_CFG_PATH).read_text() if _CFG_PATH else
+    _find("distill/config_toolcall.json", HERE / "distill/config_toolcall.json",
+          HERE / "config_toolcall.json", what="config_toolcall.json").read_text()
+)
 LABELS = [l.lower() for l in CFG["labels"]]
 LP = CFG["label_prompt"].replace("{labels}", "|".join(LABELS))
 GOLD = pathlib.Path(os.environ.get("GOLD_PATH") or _find(

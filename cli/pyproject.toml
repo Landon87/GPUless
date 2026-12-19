@@ -18,7 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = ["gpuless-mcp>=0.1.5"]
+dependencies = ["gpuless-mcp>=0.1.6"]
 
 [project.optional-dependencies]
 route = ["torch>=2.2", "transformers>=4.40"]

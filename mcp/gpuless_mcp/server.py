@@ -25,17 +25,36 @@ except ImportError:  # mcp 2.x renamed FastMCP -> MCPServer
 from . import __version__, runs as runslib
 from .paths import models_dir, runs_dir
 
-mcp = FastMCP(
-    "gpuless",
-    version=__version__,  # without this the handshake advertises an empty version
-    instructions=(
-        "GPUless: run and train small AI models on ordinary CPUs. "
-        "Use gpuless_route to turn short messages into tool calls with the local 64M "
-        "Bouncer model, gpuless_train to start narrow-task training runs on this machine, "
-        "and gpuless_status / gpuless_models / gpuless_guide for state and guidance. "
-        "No GPU required."
-    ),
+_INSTRUCTIONS = (
+        "GPUless runs small AI models on ordinary CPUs — no GPU, no cloud account.\n"
+        "\n"
+        "WHAT THE TOOLS ARE FOR\n"
+        "- gpuless_route: map a short user message to tool calls. It returns the LOCAL "
+        "model's best guess. The tool names come from a small catalog the model was trained "
+        "on (12 generic tools, or a custom set), NOT from your own tool list. Treat the "
+        "result as a suggestion: only act on a call if that tool actually exists for you; "
+        "otherwise tell the user the router does not know that tool.\n"
+        "- gpuless_train: start a background training run on this machine. CPU is fine.\n"
+        "- gpuless_status / gpuless_models: machine state, downloaded models, run progress.\n"
+        "- gpuless_guide: read this first if you are unsure which tool to use.\n"
+        "\n"
+        "WHEN NOT TO USE IT\n"
+        "Do not use gpuless_route for open-ended reasoning, long text generation, or tools "
+        "outside the loaded model's catalog — it is a small router, not an assistant.\n"
+        "\n"
+        "TO ROUTE TO *YOUR* TOOLS\n"
+        "The user must build a router for their own tool list first: "
+        "`pip install gpuless` then `gpuless forge --tools tools.json --name my-router`, "
+        "and call route with model=\"my-router\"."
 )
+
+# `version=` exists in some mcp releases and was removed in others (1.30 dropped it).
+# Construct defensively so the server imports across the whole `mcp<3` range instead of
+# dying at import on whichever release the resolver happened to pick.
+try:
+    mcp = FastMCP("gpuless", version=__version__, instructions=_INSTRUCTIONS)
+except TypeError:
+    mcp = FastMCP("gpuless", instructions=_INSTRUCTIONS)
 
 GUIDE = """\
 # GPUless — small models. Own hardware. No bills.
@@ -44,16 +63,42 @@ GPUless is a model factory for ordinary computers. You already own a CPU; this
 runs useful AI on it — no GPU, no cloud account, no per-call fees.
 
 ## What you can do here
-- **gpuless_route(message)** — the local 64M "Bouncer" model maps a short
-  message to executable tool calls, e.g. "run the fire scanner 15 min" ->
-  {"calls":[{"t":"scan_fire","a":{"minutes":15}}]}. ~0.7s per message on a
-  normal desktop CPU, once warm. First use downloads the model (~137MB) from
-  Hugging Face (LandonDepaul/bouncer-64m) into ~/.gpuless/models/bouncer-64m.
+- **gpuless_route(message, model)** — a local 64M router maps a short message to
+  tool calls, e.g. "what's the weather in tokyo" ->
+  {"calls":[{"t":"get_weather","a":{"city":"tokyo"}}]}. ~0.7s per message on a
+  normal desktop CPU, once warm. First use downloads ~137MB from Hugging Face
+  into ~/.gpuless/models/<model>.
+
+  Two models ship:
+    * `bouncer-generic` — 12 everyday tools: search_web, send_email, set_reminder,
+      play_music, get_weather, create_event, set_timer, translate_text,
+      summarize_text, get_directions, send_message, read_file.
+    * `bouncer-64m` — demo model trained on the author's own suite (scanner,
+      cameras, trades). Use it to see the mechanics, not to route real work:
+      its tool names mean nothing on another machine.
 - **gpuless_train(task, ...)** — start a narrow-task training run on this
   machine (LoRA factory trainer; CPU works, GPU accelerates). Runs live in
   ~/.gpuless/runs/<id>/ with a train.log; poll with gpuless_status.
 - **gpuless_status / gpuless_models** — what this machine has, which models
   are local, what runs are alive/finished.
+
+## If you are an agent reading this
+
+`gpuless_route` is a *suggestion engine*, not an executor.
+
+- The tool names in its reply come from the loaded model's catalog, **not** from
+  the tools you have. If a returned name is not one of your tools, say so — do
+  not substitute a similar-looking tool and do not invent arguments.
+- A reply containing an `error` field means the model output was not parseable.
+  Ask the user to rephrase; do not guess.
+- Do not use it for open-ended reasoning or long-form writing. It is a 64M
+  router for short utterances that map onto a small fixed tool set.
+- If the user wants routing for *their* tools, they must build one first:
+  `pip install gpuless` -> `gpuless new-tools` -> edit tools.json ->
+  `gpuless forge --tools tools.json --name my-router`, then use
+  `gpuless route --model my-router` from the CLI. This MCP tool serves only the
+  bundled 64M profiles (bouncer-generic, bouncer-64m); it returns an explicit
+  error for any other name rather than silently using the wrong model.
 
 ## The idea
 Most real-world AI needs aren't frontier problems — they're routing, tagging,
@@ -120,16 +165,32 @@ def _models() -> list:
 
 
 @mcp.tool()
-def gpuless_route(message: str) -> dict:
-    """Route a short user message to executable tool calls using the local 64M Bouncer model (CPU).
+def gpuless_route(message: str, model: str = "bouncer-64m") -> dict:
+    """Map a short user message to tool calls with a small local model (CPU, ~0.7s once warm).
 
-    Example: "run the fire scanner 15 min" -> {"calls":[{"t":"scan_fire","a":{"minutes":15}}]}.
-    Returns {"calls": [...], "ms": int, "model": "bouncer-64m"}. First call on a fresh
-    machine downloads the model (~137MB) from Hugging Face.
+    Example: "what's the weather in tokyo" ->
+    {"calls":[{"t":"get_weather","a":{"city":"tokyo"}}]}
+
+    IMPORTANT — read the result correctly:
+    - The returned tool names come from the MODEL'S catalog, not from your available
+      tools. Only act on a call if you actually have that tool; otherwise report that
+      the router does not know it. Do not invent arguments or execute blind.
+    - A non-empty "error" field means the model's output could not be parsed — ask the
+      user to rephrase instead of guessing.
+
+    model:
+      "bouncer-generic" — 12 everyday tools (search, email, reminders, weather,
+                          timers, calendar, translate, summarize, directions, chat, files)
+      "bouncer-64m"     — demo model trained on the author's own tool suite; use it to see
+                          the mechanics, not to route real work
+      "<name>"          — a router the user built with `gpuless forge --tools their.json`
+
+    First call on a fresh machine downloads ~137MB from Hugging Face into
+    ~/.gpuless/models/<model>.
     """
     from . import bouncer as _b
 
-    return _b.route(message)
+    return _b.route(message, model)
 
 
 @mcp.tool()
