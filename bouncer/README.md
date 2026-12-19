@@ -43,3 +43,8 @@ Tool routing is classification with a tiny label space. The specialist answers i
 ```bash
 hf download LandonDepaul/bouncer-64m --local-dir bouncer-64m
 ```
+
+## Provenance & licensing
+
+- Model code + tokenizer from [MiniMind](https://github.com/jingyaogong/minimind) — **Apache-2.0**, attribution required.
+- Weights are fine-tuned from MiniMind (Apache-2.0); MiniMind discloses that some of its training-data components carry **CC-BY-NC (non-commercial)** terms — review upstream licensing before commercial deployment.
