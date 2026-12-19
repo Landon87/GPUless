@@ -92,8 +92,12 @@ def cmd_doctor(args) -> int:
 
 # --------------------------------------------------------------------------- route
 def cmd_route(args) -> int:
-    bouncer, _, _ = _mcp()
-    r = bouncer.route(args.message)
+    if args.model and args.model != "bouncer-64m":
+        from . import qwen_router
+        r = qwen_router.route(args.message, args.model)
+    else:
+        bouncer, _, _ = _mcp()
+        r = bouncer.route(args.message)
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=1 if args.pretty else None))
     else:
@@ -119,6 +123,19 @@ def cmd_models(args) -> int:
         found = True
     if not found:
         print("no models yet — run: gpuless pull")
+    fdir = HOME_DIR / "forge"
+    if fdir.exists():
+        ffound = False
+        for d in sorted(p for p in fdir.iterdir() if (p / "config.json").exists()):
+            try:
+                cfg = json.loads((d / "config.json").read_text())
+            except Exception:
+                cfg = {}
+            state = "trained" if (d / "adapter-merged").exists() else "training/pending"
+            print(f"forge/{d.name:18} {len(cfg.get('tools', []))} tools  [{state}]")
+            ffound = True
+        if ffound:
+            print('  (route yours: gpuless route --model <name> "msg")')
     rows = [r for r in runs.list_runs(20) if r.get("status")]
     if rows:
         print("\ntraining runs:")
@@ -207,8 +224,17 @@ def cmd_runs(args) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- forge
+def cmd_forge(args) -> int:
+    from . import forge as fg
+
+    fg.run_forge(args.tools, name=args.name, samples=args.samples, key=args.key,
+                 dry_run=args.dry_run, epochs=args.epochs, base=args.base)
+    return 0
+
+
 # --------------------------------------------------------------------------- serve
-def _make_handler():
+def _make_handler(model: str = ""):
     from http.server import BaseHTTPRequestHandler
 
     class Handler(BaseHTTPRequestHandler):
@@ -224,11 +250,12 @@ def _make_handler():
             self.wfile.write(body)
 
         def do_GET(self):
+            mname = model or "bouncer-64m"
             if self.path == "/health":
-                return self._send({"ok": True, "model": "bouncer-64m"})
+                return self._send({"ok": True, "model": mname})
             if self.path == "/v1/models":
                 return self._send({"object": "list",
-                                   "data": [{"id": "bouncer-64m", "object": "model", "owned_by": "gpuless"}]})
+                                   "data": [{"id": mname, "object": "model", "owned_by": "gpuless"}]})
             return self._send({"error": "not found",
                                "endpoints": ["/health", "/route", "/v1/chat/completions"]}, 404)
 
@@ -248,8 +275,12 @@ def _make_handler():
                         break
             else:
                 return self._send({"error": "not found"}, 404)
-            from gpuless_mcp.bouncer import route as _route
-            r = _route(msg)
+            if model and model != "bouncer-64m":
+                from . import qwen_router
+                r = qwen_router.route(msg, model)
+            else:
+                from gpuless_mcp.bouncer import route as _route
+                r = _route(msg)
             if self.path == "/route":
                 return self._send(r)
             content = json.dumps({"calls": r.get("calls", [])})
@@ -269,10 +300,11 @@ def _make_handler():
 
 def cmd_serve(args) -> int:
     from http.server import ThreadingHTTPServer
-    print(f"gpuless serve — http://127.0.0.1:{args.port}")
+    mname = getattr(args, "model", "") or "bouncer-64m"
+    print(f"gpuless serve — http://127.0.0.1:{args.port}  (model: {mname})")
     print("endpoints: /health, /route, /v1/chat/completions  (model loads on first request)")
     print("Ctrl+C to stop.")
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), _make_handler())
+    srv = ThreadingHTTPServer(("127.0.0.1", args.port), _make_handler(mname))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -343,6 +375,7 @@ def _print_overview() -> None:
     print("  gpuless setup              guided first run (start here)")
     print("  gpuless route \"message\"    map a message to tool calls")
     print("  gpuless train --data X     train on your own examples (CPU)")
+    print("  gpuless forge --tools T    train a router for YOUR tools")
     print("  gpuless serve              local /v1 endpoint for your apps")
     print("  gpuless doctor             check this machine")
     print("  gpuless models | pull      model state / download")
@@ -365,6 +398,7 @@ def main(argv=None) -> int:
 
     s = sub.add_parser("route", help="route a message to tool calls")
     s.add_argument("message")
+    s.add_argument("--model", default="", help="model name (default: bouncer-64m)")
     s.add_argument("--json", action="store_true")
     s.add_argument("--pretty", action="store_true")
     s.add_argument("-v", "--verbose", action="store_true")
@@ -390,12 +424,23 @@ def main(argv=None) -> int:
     s.add_argument("--smoke", action="store_true", help="1 epoch sanity run")
     s.set_defaults(_fn=cmd_train)
 
+    s = sub.add_parser("forge", help="train a router for YOUR tools (data -> train -> eval)")
+    s.add_argument("--tools", required=True, help="JSON file with your tool list")
+    s.add_argument("--name", help="model name (default: tools file name)")
+    s.add_argument("--samples", type=int, default=96, help="training messages to generate")
+    s.add_argument("--key", help="Groq API key (default: env GROQ_API_KEY or setup config)")
+    s.add_argument("--epochs", type=int, default=2)
+    s.add_argument("--base", default=None, help="base model (default: Qwen2.5-0.5B-Instruct)")
+    s.add_argument("--dry-run", action="store_true", help="generate data only; show samples")
+    s.set_defaults(_fn=cmd_forge)
+
     s = sub.add_parser("runs", help="training runs (list or inspect one)")
     s.add_argument("run_id", nargs="?")
     s.set_defaults(_fn=cmd_runs)
 
     s = sub.add_parser("serve", help="local HTTP endpoint")
     s.add_argument("--port", type=int, default=8020)
+    s.add_argument("--model", default="", help="model name (default: bouncer-64m)")
     s.set_defaults(_fn=cmd_serve)
 
     args = p.parse_args(argv)

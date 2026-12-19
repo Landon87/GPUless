@@ -52,7 +52,7 @@ GPUless turns your ordinary PC into a **model factory**:
 2. **Serve it locally** — sub-second answers, offline, forever. $0.
 3. **It retrains itself while you sleep** — nightly self-distillation with an eval gate and automatic rollback. $0.
 4. **Outgrew the CPU?** Burst to **Kaggle's free GPU**, then bring the model home. Still $0.
-5. **Bring your own tools** — your names, your schemas, your list. The factory learns *yours*, not just ours.
+5. **Bring your own tools** — your names, your schemas, your list. One command: `gpuless forge --tools tools.json`. The factory learns *yours*, not just ours.
 
 > **Proof it works:** our first model, **Bouncer** — a 64M tool-router — hits **97.5% tool-sequence accuracy** and serves in under a second. Trained in 21 minutes. On a refurbished office PC. At 2 AM. While its owner slept.
 >

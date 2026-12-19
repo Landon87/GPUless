@@ -20,6 +20,20 @@ from .paths import repo_root, runs_dir
 MARK = "__GPULESS_EXIT__:"
 
 
+def _train_env() -> dict:
+    """Environment for a training child process.
+
+    Training never needs the proxy — but a proxy that blocks huggingface.co turns
+    model download into a 407 and wastes minutes retrying. Strip proxy vars so the
+    child talks to HF directly. (The teacher call happens in the parent, which keeps
+    its proxy: the Groq key is an `oc-` handle the proxy resolves.)
+    """
+    e = {k: v for k, v in os.environ.items() if "proxy" not in k.lower()}
+    e["NO_PROXY"] = "*"
+    e["no_proxy"] = "*"
+    return e
+
+
 def new_id(task: str) -> str:
     keep = "".join(c if (c.isalnum() or c in "-_") else "-" for c in task.lower())
     slug = keep.strip("-")[:40] or "run"
@@ -69,11 +83,12 @@ def auto_fit() -> dict:
 
 def build_train_cmd(task: str, cmd: str = "", data: str = "", eval_data: str = "",
                     base: str = "Qwen/Qwen2.5-0.5B-Instruct", epochs: int = 3,
-                    batch=None, max_len=None):
+                    batch=None, max_len=None, out_dir=None, grad_ckpt=False):
     """Build (run_id, command, fit) for a training run.
 
     Uses the repo's factory unless `cmd` (custom command) is given. With the factory,
     batch/max_len default to an auto-fit for this machine's free RAM.
+    `max_len=0` means auto-fit to the data (the trainer measures it after tokenizing).
     Raises RuntimeError with an actionable message when neither is available.
     """
     if cmd:
@@ -87,15 +102,18 @@ def build_train_cmd(task: str, cmd: str = "", data: str = "", eval_data: str = "
     if not fac.exists():
         raise RuntimeError(f"factory trainer not found at {fac} — pass a custom command")
     fit = auto_fit()
+    auto_len = max_len is not None and int(max_len) == 0
     b = int(batch) if batch else fit["batch"]
-    ml = int(max_len) if max_len else fit["max_len"]
-    fit = {**fit, "batch": b, "max_len": ml, "auto": not (batch or max_len)}
+    ml = 0 if auto_len else (int(max_len) if max_len else fit["max_len"])
+    fit = {**fit, "batch": b, "max_len": ml, "auto": auto_len or not (batch or max_len)}
     d = data or str(r / "data" / "sft_toolcall.jsonl")
     ev = eval_data or str(r / "data" / "eval_toolcall55.jsonl")
     rid = new_id(task)
-    out = runs_dir() / rid / "out"
+    out = Path(out_dir) if out_dir else runs_dir() / rid / "out"
     c = (f"python3 {fac} --data {d} --eval {ev} --base {base} --epochs {int(epochs)} "
          f"--batch {b} --max_len {ml} --out {out}")
+    if grad_ckpt:
+        c += " --grad_ckpt"
     return rid, c, fit
 
 
@@ -124,6 +142,7 @@ def launch(task: str, cmd: str, rid: str | None = None, cwd: str | None = None) 
             stderr=subprocess.STDOUT,
             cwd=cwd,
             start_new_session=True,
+            env=_train_env(),
         )
     meta = {
         "id": rid,

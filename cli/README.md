@@ -30,8 +30,26 @@ gpuless route "remind me to call mom at 6"
 | `gpuless models` | list local models + training runs |
 | `gpuless pull` | download the 64M Bouncer model (~137 MB, once) |
 | `gpuless train --data ex.jsonl` | train on your own examples — **auto-fits batch/length to your free RAM** |
+| `gpuless forge --tools mytools.json` | **train a router for YOUR tools** — generates data (teacher) → trains → evals |
 | `gpuless runs [id]` | list runs, or inspect one (status + log tail) |
 | `gpuless serve` | local HTTP: `/health`, `/route`, `/v1/chat/completions` |
+
+## Make it yours — `gpuless forge`
+
+```bash
+gpuless forge --tools mytools.json --samples 96
+gpuless route --model mytools "shoot an email to bob"
+```
+
+`mytools.json` is just your tool list:
+
+```json
+[{"name": "send_email", "description": "send an email", "args": {"to": "address", "subject": "line"}}]
+```
+
+Forge generates realistic training messages with a teacher model (free Groq key), trains a
+router on your CPU, evaluates it, and registers it for `gpuless route --model`. No data
+science required.
 
 ## Serve example
 
