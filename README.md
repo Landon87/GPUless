@@ -6,7 +6,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Landon87/GPUless?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://github.com/Landon87/GPUless/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/Landon87/GPUless?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://github.com/Landon87/GPUless/commits/main)
-[![PyPI](https://img.shields.io/badge/pypi-coming%20soon-ffd400?style=flat-square&labelColor=0b0f0b)](#quickstart)
+[![PyPI](https://img.shields.io/pypi/v/gpuless-mcp?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://pypi.org/project/gpuless-mcp/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffd400?style=flat-square&labelColor=0b0f0b)](LICENSE)
 [![GPU required: no](https://img.shields.io/badge/GPU%20required-no-ffd400?style=flat-square&labelColor=0b0f0b)](#the-wall)
 [![MCP ready](https://img.shields.io/badge/MCP-gpuless--mcp-ffd400?style=flat-square&labelColor=0b0f0b)](#quickstart)
@@ -202,7 +202,7 @@ See *The receipts* above. Reproducible, eval numbers included, selftest-driven.
 ## Roadmap
 
 - [x] Bouncer 64M tool-router — 97.5%, production
-- [ ] `gpuless-mcp` on PyPI + MCP registry
+- [x] `gpuless-mcp` on PyPI → https://pypi.org/project/gpuless-mcp/ (MCP registry: pending)
 - [ ] 18-tool expansion (free-GPU burst build)
 - [ ] More specialists: extractor, intent, voice-forms
 - [ ] Nightshift as a first-class command

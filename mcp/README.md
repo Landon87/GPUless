@@ -6,18 +6,15 @@ models on ordinary CPUs. No GPU. No cloud account. No per-call bills.
 ## Install
 
 ```bash
-# from the repo (works today)
-pip install "gpuless-mcp @ git+https://github.com/Landon87/GPUless.git#subdirectory=mcp"
-# or with uv
-uvx --from "git+https://github.com/Landon87/GPUless.git#subdirectory=mcp" gpuless-mcp
-
-# PyPI — coming soon (pending account):  pip install gpuless-mcp
+pip install gpuless-mcp              # from PyPI
+pip install "gpuless-mcp[route]"     # + local model inference (CPU torch)
 ```
 
-For `gpuless_route` (local model inference) you also need CPU torch:
+Or straight from the repo:
 
 ```bash
-pip install "gpuless-mcp[route] @ git+https://github.com/Landon87/GPUless.git#subdirectory=mcp"
+pip install "gpuless-mcp @ git+https://github.com/Landon87/GPUless.git#subdirectory=mcp"
+uvx --from "git+https://github.com/Landon87/GPUless.git#subdirectory=mcp" gpuless-mcp
 ```
 
 ## Wire it into your agent
@@ -29,11 +26,14 @@ Any MCP client (Claude Desktop, OpenClaw, Cursor, ...):
   "mcpServers": {
     "gpuless": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Landon87/GPUless.git#subdirectory=mcp", "gpuless-mcp"]
+      "args": ["gpuless-mcp"]
     }
   }
 }
 ```
+
+Want local model inference too? Use `uvx --from "gpuless-mcp[route]" gpuless-mcp`
+(that pulls CPU torch on first run, ~200MB).
 
 ## Tools
 

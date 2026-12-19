@@ -28,4 +28,5 @@ GPUless is a set of tools (a Python CLI + an MCP server) and a family of small "
 - Weights (Bouncer 64M): https://huggingface.co/LandonDepaul/bouncer-64m
 
 ## Status
-Packages land this week (PyPI: `gpuless`, `gpuless-mcp`). Star the repo to catch the drop.
+`gpuless-mcp` is live on PyPI: https://pypi.org/project/gpuless-mcp/ (v0.1.0 — `pip install gpuless-mcp`).
+The `gpuless` CLI lands next. Star the repo to catch it: https://github.com/Landon87/GPUless
