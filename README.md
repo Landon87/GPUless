@@ -6,7 +6,8 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Landon87/GPUless?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://github.com/Landon87/GPUless/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/Landon87/GPUless?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://github.com/Landon87/GPUless/commits/main)
-[![PyPI](https://img.shields.io/pypi/v/gpuless-mcp?style=flat-square&labelColor=0b0f0b&color=ffd400)](https://pypi.org/project/gpuless-mcp/)
+[![PyPI gpuless](https://img.shields.io/pypi/v/gpuless?style=flat-square&label=gpuless&labelColor=0b0f0b&color=ffd400)](https://pypi.org/project/gpuless/)
+[![PyPI gpuless-mcp](https://img.shields.io/pypi/v/gpuless-mcp?style=flat-square&label=gpuless-mcp&labelColor=0b0f0b&color=ffd400)](https://pypi.org/project/gpuless-mcp/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffd400?style=flat-square&labelColor=0b0f0b)](LICENSE)
 [![GPU required: no](https://img.shields.io/badge/GPU%20required-no-ffd400?style=flat-square&labelColor=0b0f0b)](#the-wall)
 [![MCP ready](https://img.shields.io/badge/MCP-gpuless--mcp-ffd400?style=flat-square&labelColor=0b0f0b)](#quickstart)
@@ -93,7 +94,7 @@ _Larger 18-tool build on free Kaggle GPU: results landing this week._
 
 ## Quickstart
 
-> ✅ **`gpuless-mcp` is live on PyPI** → https://pypi.org/project/gpuless-mcp/ — the `gpuless` CLI (with a guided first-run setup) lands next; star the repo to catch it. Every install below is one command: no GPU, no Docker, no cloud account.
+> ✅ **Both packages are live on PyPI:** `pip install gpuless` (the CLI — setup / route / train / serve) and `uvx gpuless-mcp` (the agent brain). Every install below is one command: no GPU, no Docker, no cloud account.
 
 **Layer 1 — give any agent a GPUless brain (30 seconds):**
 
@@ -103,7 +104,7 @@ uvx gpuless-mcp        # MCP server — Claude Desktop, OpenClaw, Cursor, anythi
 
 Needs only [`uv`](https://docs.astral.sh/uv/) — a one-line install. `uvx` fetches the server and its dependencies by itself; model weights download on first use. Everything then runs locally and offline.
 
-**Layer 2 — train your own specialist:** *(the `gpuless` CLI lands next — today, the same CPU pipeline runs via the MCP's `gpuless_train` tool or `factory/` in this repo)*
+**Layer 2 — train your own specialist:** *(live now — `pip install gpuless`, includes a guided first run)*
 
 ```bash
 pip install gpuless

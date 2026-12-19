@@ -23,7 +23,7 @@ except ImportError:  # mcp 2.x renamed FastMCP -> MCPServer
     from mcp.server.mcpserver import MCPServer as FastMCP  # type: ignore
 
 from . import __version__, runs as runslib
-from .paths import models_dir, repo_root, runs_dir
+from .paths import models_dir, runs_dir
 
 mcp = FastMCP(
     "gpuless",
@@ -147,27 +147,10 @@ def gpuless_train(
     custom training command instead. The run lands in ~/.gpuless/runs/<id>/ with a train.log;
     poll it with gpuless_status(run_id).
     """
-    r = repo_root()
-    if not cmd:
-        if r is None:
-            return {
-                "error": "no GPUless repo checkout found — pass cmd= (any training command) "
-                "or set GPULESS_REPO to a repo path"
-            }
-        fac = r / "factory" / "train_toolcall.py"
-        if not fac.exists():
-            return {"error": f"factory trainer not found at {fac} — pass cmd="}
-        d = data or str(r / "data" / "sft_toolcall.jsonl")
-        ev = eval_data or str(r / "data" / "eval_toolcall55.jsonl")
-        rid = runslib.new_id(task)
-        out = runs_dir() / rid / "out"
-        cmd = (
-            f"python3 {fac} --data {d} --eval {ev} --base {base} "
-            f"--epochs {int(epochs)} --out {out}"
-        )
-    else:
-        rid = runslib.new_id(task)
-    meta = runslib.launch(task, cmd, rid=rid)
+    try:
+        meta = runslib.launch_task(task, cmd=cmd, data=data, eval_data=eval_data, base=base, epochs=epochs)
+    except RuntimeError as e:
+        return {"error": str(e)}
     meta["note"] = (
         "training started in the background; poll with gpuless_status. CPU runs are slow "
         "but real — check train.log for loss lines and the final holdout accuracy."

@@ -3,4 +3,4 @@
 Run and train small AI models on ordinary CPUs. No GPU required.
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

@@ -26,6 +26,37 @@ def new_id(task: str) -> str:
     return f"{slug}-{time.strftime('%m%d-%H%M')}-{uuid.uuid4().hex[:4]}"
 
 
+def build_train_cmd(task: str, cmd: str = "", data: str = "", eval_data: str = "",
+                    base: str = "Qwen/Qwen2.5-0.5B-Instruct", epochs: int = 3):
+    """Build (run_id, command) for a training run.
+
+    Uses the repo's factory unless `cmd` (custom command) is given.
+    Raises RuntimeError with an actionable message when neither is available.
+    """
+    if cmd:
+        return new_id(task), cmd
+    r = repo_root()
+    if r is None:
+        raise RuntimeError(
+            "no GPUless repo checkout found — pass a custom command or set GPULESS_REPO to a repo path"
+        )
+    fac = r / "factory" / "train_toolcall.py"
+    if not fac.exists():
+        raise RuntimeError(f"factory trainer not found at {fac} — pass a custom command")
+    d = data or str(r / "data" / "sft_toolcall.jsonl")
+    ev = eval_data or str(r / "data" / "eval_toolcall55.jsonl")
+    rid = new_id(task)
+    out = runs_dir() / rid / "out"
+    c = f"python3 {fac} --data {d} --eval {ev} --base {base} --epochs {int(epochs)} --out {out}"
+    return rid, c
+
+
+def launch_task(task: str, **kw) -> dict:
+    """build_train_cmd + launch — the one path both the CLI and MCP use."""
+    rid, c = build_train_cmd(task, **kw)
+    return launch(task, c, rid=rid)
+
+
 def launch(task: str, cmd: str, rid: str | None = None, cwd: str | None = None) -> dict:
     """Start a training command in the background. Returns run metadata."""
     rid = rid or new_id(task)

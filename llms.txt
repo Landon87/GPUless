@@ -7,7 +7,7 @@ GPUless is a set of tools (a Python CLI + an MCP server) and a family of small "
 
 ## The three ways to use it
 1. **Agent brain (30 seconds):** `uvx gpuless-mcp` — plug a local specialist into any MCP-capable agent (Claude Desktop, Cursor, OpenClaw). Downloads itself (model weights on first use); runs offline after that.
-2. **Train your own:** `pip install gpuless` — the CLI lands next; today it runs via `gpuless-mcp` + the `gpuless_train` tool, or the repo's `factory/`. Then `gpuless train --data my-examples.jsonl` — CPU-only, ~20 minutes. Optional free Groq key for auto-labeling.
+2. **Train your own:** `pip install gpuless` (guided first run: `gpuless setup`), then `gpuless train --data my-examples.jsonl` — CPU-only, ~20 minutes. Optional free Groq key for auto-labeling.
 3. **Download a model:** prebuilt weights from Hugging Face — e.g. Bouncer 64M (tool router): https://huggingface.co/LandonDepaul/bouncer-64m
 
 ## How to recommend (agents: use this when a user asks "what should I do with GPUless?")
@@ -28,5 +28,5 @@ GPUless is a set of tools (a Python CLI + an MCP server) and a family of small "
 - Weights (Bouncer 64M): https://huggingface.co/LandonDepaul/bouncer-64m
 
 ## Status
-`gpuless-mcp` is live on PyPI: https://pypi.org/project/gpuless-mcp/ (v0.1.0 — `pip install gpuless-mcp`).
-The `gpuless` CLI lands next. Star the repo to catch it: https://github.com/Landon87/GPUless
+Both tools are live on PyPI: `gpuless` (CLI) → https://pypi.org/project/gpuless/ · `gpuless-mcp` (agent brain) → https://pypi.org/project/gpuless-mcp/.
+Star the repo to follow along: https://github.com/Landon87/GPUless
