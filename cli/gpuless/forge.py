@@ -248,6 +248,8 @@ def run_forge(tools_path: str, name: str | None = None, samples: int = 96, key: 
     k = teacher_key(key)
     if not k:
         raise SystemExit("forge: need a teacher key — set GROQ_API_KEY, pass --key, or run `gpuless setup`")
+    if samples < 12:
+        raise SystemExit(f"forge: --samples {samples} is too small — use at least 12 (96 is the default and gives a real holdout)")
     print(f"forge: {len(tools)} tools · ~{samples} training messages · teacher = Groq")
     rows = generate(tools, k, samples=samples, verbose=verbose)
     if len(rows) < 12:

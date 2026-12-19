@@ -386,6 +386,11 @@ def _print_overview() -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="gpuless",
                                 description="Small AI models on ordinary CPUs — train, route, serve.")
+    try:
+        from . import __version__ as _v
+    except Exception:
+        _v = "unknown"
+    p.add_argument("--version", action="version", version=f"gpuless {_v}")
     sub = p.add_subparsers(dest="cmd")
 
     s = sub.add_parser("setup", help="guided first-run setup")
